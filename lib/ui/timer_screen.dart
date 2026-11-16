@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/session_repository.dart';
 import '../data/stats.dart';
+import '../models/session.dart';
 import '../services/wakelock_service.dart';
 import 'theme.dart';
 
@@ -87,13 +88,14 @@ class _TimerScreenState extends State<TimerScreen> {
 
   Future<void> _save(Duration held) async {
     final seconds = max(1, held.inSeconds);
-    await widget.repo.insert(seconds: seconds, startedAt: _start!);
-    if (mounted) _popScreen();
+    final saved =
+        await widget.repo.insert(seconds: seconds, startedAt: _start!);
+    if (mounted) _popScreen(saved);
   }
 
-  void _popScreen() {
+  void _popScreen([Session? saved]) {
     _allowPop = true;
-    Navigator.of(context).pop();
+    Navigator.of(context).pop(saved);
   }
 
   Future<void> _confirmDone() async {
@@ -177,16 +179,39 @@ class _TimerScreenState extends State<TimerScreen> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text('Get into your 馬步', style: theme.textTheme.headlineSmall),
-        const SizedBox(height: 24),
         Text(
-          '$_countdown',
-          style: theme.textTheme.displayLarge?.copyWith(
-            color: theme.colorScheme.primary,
-            fontWeight: FontWeight.bold,
+          'Get into your 馬步',
+          style: theme.textTheme.headlineSmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
           ),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 32),
+        SizedBox(
+          width: 200,
+          height: 200,
+          child: Stack(
+            fit: StackFit.expand,
+            alignment: Alignment.center,
+            children: [
+              CircularProgressIndicator(
+                value: _countdown / _countdownStart,
+                strokeWidth: 8,
+                strokeCap: StrokeCap.round,
+                backgroundColor: MabuTheme.surface,
+                color: MabuTheme.primary.withValues(alpha: 0.7),
+              ),
+              Center(
+                child: Text(
+                  '$_countdown',
+                  style: theme.textTheme.displayLarge?.copyWith(
+                    color: theme.colorScheme.primary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 32),
         TextButton(
           onPressed: _cancelCountdown,
           child: const Text('Cancel'),
@@ -198,32 +223,65 @@ class _TimerScreenState extends State<TimerScreen> {
   Widget _buildRunning(BuildContext context, Duration shown) {
     final theme = Theme.of(context);
     final best = _best;
-    final progress = best > 0
-        ? (shown.inSeconds / best).clamp(0.0, 1.0)
-        : 0.0;
+    final isRecord = best > 0 && shown.inSeconds >= best;
+    final progress =
+        best > 0 ? (shown.inSeconds / best).clamp(0.0, 1.0) : 0.0;
+    final accent = isRecord ? MabuTheme.success : MabuTheme.primary;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         SizedBox(
-          width: 240,
-          height: 240,
+          width: 260,
+          height: 260,
           child: Stack(
             fit: StackFit.expand,
             alignment: Alignment.center,
             children: [
+              // Ember (or record-green) halo.
+              Container(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: accent.withValues(alpha: 0.28),
+                      blurRadius: 56,
+                      spreadRadius: 6,
+                    ),
+                  ],
+                ),
+              ),
               CircularProgressIndicator(
                 value: progress,
                 strokeWidth: 12,
                 strokeCap: StrokeCap.round,
                 backgroundColor: MabuTheme.surface,
-                color: MabuTheme.primary,
+                color: accent,
               ),
               Center(
-                child: Text(
-                  formatDuration(shown.inSeconds),
-                  style: theme.textTheme.displayMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      formatDuration(shown.inSeconds),
+                      style: theme.textTheme.displayMedium?.copyWith(
+                        fontSize: 64,
+                        color: MabuTheme.text,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    AnimatedOpacity(
+                      opacity: isRecord ? 1 : 0,
+                      duration: const Duration(milliseconds: 300),
+                      child: Text(
+                        'NEW RECORD',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: MabuTheme.success,
+                          letterSpacing: 2.4,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/session_repository.dart';
 import '../data/stats.dart';
+import '../models/session.dart';
 import 'theme.dart';
 import 'timer_screen.dart';
 
@@ -47,12 +48,27 @@ class _TrainScreenState extends State<TrainScreen> {
   }
 
   Future<void> _startHold() async {
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
+    final saved = await Navigator.of(context).push<Session>(
+      MaterialPageRoute<Session>(
         fullscreenDialog: true,
         builder: (_) => TimerScreen(repo: widget.repo),
       ),
     );
+    if (!mounted) return;
+    if (saved != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 3),
+          content: Row(
+            children: [
+              const Icon(Icons.check_circle, color: MabuTheme.success, size: 20),
+              const SizedBox(width: 10),
+              Text('Saved ${formatDuration(saved.seconds)} hold'),
+            ],
+          ),
+        ),
+      );
+    }
     // Savings already notified us; this covers a pop with no save.
     await _loadStats();
   }
@@ -108,14 +124,38 @@ class _TrainScreenState extends State<TrainScreen> {
               ],
             ),
             const SizedBox(height: 48),
-            SizedBox(
+            Container(
               width: double.infinity,
               height: 64,
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [MabuTheme.primary, Color(0xFFEA580C)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(32),
+                boxShadow: [
+                  BoxShadow(
+                    color: MabuTheme.primary.withValues(alpha: 0.35),
+                    blurRadius: 28,
+                    offset: const Offset(0, 10),
+                  ),
+                ],
+              ),
               child: FilledButton(
                 onPressed: _startHold,
+                style: FilledButton.styleFrom(
+                  backgroundColor: Colors.transparent,
+                  shadowColor: Colors.transparent,
+                  foregroundColor: MabuTheme.onPrimary,
+                ),
                 child: const Text(
                   'START HOLD',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.2,
+                  ),
                 ),
               ),
             ),

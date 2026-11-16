@@ -38,7 +38,7 @@ class _SplashScreenState extends State<SplashScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: MabuTheme.bg,
-      body: const Center(
+      body: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -48,6 +48,12 @@ class _SplashScreenState extends State<SplashScreen> {
                 fontSize: 96,
                 fontWeight: FontWeight.bold,
                 color: MabuTheme.primary,
+                shadows: [
+                  Shadow(
+                    color: MabuTheme.primary.withValues(alpha: 0.45),
+                    blurRadius: 40,
+                  ),
+                ],
               ),
             ),
             SizedBox(height: 16),
