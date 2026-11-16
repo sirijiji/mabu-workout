@@ -1,4 +1,4 @@
-/// Pure stats helpers shared by the repository and the UI.
+// Pure stats helpers shared by the repository and the UI.
 
 /// Formats a duration as `m:ss` (`272 → '4:32'`, `0 → '0:00'`).
 String formatDuration(int seconds) {

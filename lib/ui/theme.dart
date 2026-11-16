@@ -4,9 +4,12 @@ import 'package:material_ui/material_ui.dart';
 class MabuTheme {
   MabuTheme._();
 
+  /// Deep martial red — the brand seed.
+  static const seedRed = Color(0xFFC62828);
+
   static ThemeData get light => ThemeData(
         colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFFC62828),
+          seedColor: seedRed,
         ),
       );
 }

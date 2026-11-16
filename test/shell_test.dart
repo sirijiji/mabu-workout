@@ -1,0 +1,47 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mabu_workout/data/app_database.dart';
+import 'package:mabu_workout/data/session_repository.dart';
+import 'package:mabu_workout/ui/shell_screen.dart';
+import 'package:mabu_workout/ui/splash_screen.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+void main() {
+  setUpAll(() {
+    sqfliteFfiInit();
+    // NoIsolate: the isolate-based factory never completes under fake-async
+    // pumps, so a splash awaiting the DB would hang forever in widget tests.
+    databaseFactory = databaseFactoryFfiNoIsolate;
+  });
+
+  testWidgets('splash navigates to shell after preload', (tester) async {
+    final repo = SessionRepository(AppDatabase());
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SplashScreen(repo: repo, onReady: ShellScreen(repo: repo)),
+      ),
+    );
+    expect(find.text('Mabu Workout'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(
+      find.descendant(of: find.byType(IndexedStack), matching: find.text('Train')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('bottom tab switches page', (tester) async {
+    final repo = SessionRepository(AppDatabase());
+    await tester.pumpWidget(
+      MaterialApp(home: ShellScreen(repo: repo)),
+    );
+    expect(
+      find.descendant(of: find.byType(IndexedStack), matching: find.text('Train')),
+      findsOneWidget,
+    );
+    await tester.tap(find.byIcon(Icons.history));
+    await tester.pumpAndSettle();
+    expect(find.text('History'), findsWidgets);
+  });
+}
