@@ -1,11 +1,65 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Placeholder — replaced by Task 8 (reminder toggle + time picker).
+import '../services/settings_controller.dart';
+
+/// Settings tab: daily reminder toggle + time picker.
 class SettingsScreen extends StatelessWidget {
-  const SettingsScreen({super.key});
+  const SettingsScreen({super.key, required this.controller});
+
+  final SettingsController controller;
+
+  String get _timeLabel {
+    final h = controller.reminderHour.toString().padLeft(2, '0');
+    final m = controller.reminderMinute.toString().padLeft(2, '0');
+    return '$h:$m';
+  }
+
+  Future<void> _pickTime(BuildContext context) async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(
+        hour: controller.reminderHour,
+        minute: controller.reminderMinute,
+      ),
+    );
+    if (picked == null) return;
+    await controller.setTime(picked.hour, picked.minute);
+  }
 
   @override
   Widget build(BuildContext context) {
-    return const Center(child: Text('Settings'));
+    return SafeArea(
+      child: ListenableBuilder(
+        listenable: controller,
+        builder: (context, _) {
+          return ListView(
+            children: [
+              SwitchListTile(
+                title: const Text('Daily reminder'),
+                subtitle: const Text('A nudge to hold your 馬步'),
+                value: controller.reminderEnabled,
+                onChanged: (value) async {
+                  final ok = await controller.setEnabled(value);
+                  if (!ok && context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Notification permission denied'),
+                      ),
+                    );
+                  }
+                },
+              ),
+              if (controller.reminderEnabled)
+                ListTile(
+                  leading: const Icon(Icons.alarm),
+                  title: const Text('Reminder time'),
+                  trailing: Text(_timeLabel),
+                  onTap: () => _pickTime(context),
+                ),
+            ],
+          );
+        },
+      ),
+    );
   }
 }

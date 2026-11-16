@@ -6,6 +6,8 @@ import 'package:mabu_workout/ui/splash_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import 'fakes.dart';
+
 void main() {
   setUpAll(() {
     sqfliteFfiInit();
@@ -16,9 +18,13 @@ void main() {
 
   testWidgets('splash navigates to shell after preload', (tester) async {
     final repo = SessionRepository(AppDatabase());
+    final built = await makeTestController();
     await tester.pumpWidget(
       MaterialApp(
-        home: SplashScreen(repo: repo, onReady: ShellScreen(repo: repo)),
+        home: SplashScreen(
+          repo: repo,
+          onReady: ShellScreen(repo: repo, controller: built.controller),
+        ),
       ),
     );
     expect(find.text('Mabu Workout'), findsOneWidget);
@@ -26,18 +32,25 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(NavigationBar), findsOneWidget);
     expect(
-      find.descendant(of: find.byType(IndexedStack), matching: find.text('START HOLD')),
+      find.descendant(
+        of: find.byType(IndexedStack),
+        matching: find.text('START HOLD'),
+      ),
       findsOneWidget,
     );
   });
 
   testWidgets('bottom tab switches page', (tester) async {
     final repo = SessionRepository(AppDatabase());
+    final built = await makeTestController();
     await tester.pumpWidget(
-      MaterialApp(home: ShellScreen(repo: repo)),
+      MaterialApp(home: ShellScreen(repo: repo, controller: built.controller)),
     );
     expect(
-      find.descendant(of: find.byType(IndexedStack), matching: find.text('START HOLD')),
+      find.descendant(
+        of: find.byType(IndexedStack),
+        matching: find.text('START HOLD'),
+      ),
       findsOneWidget,
     );
     await tester.tap(find.byIcon(Icons.history));

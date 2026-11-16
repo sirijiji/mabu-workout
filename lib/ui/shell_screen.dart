@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/session_repository.dart';
+import '../services/settings_controller.dart';
 import 'history_screen.dart';
 import 'settings_screen.dart';
 import 'train_screen.dart';
@@ -8,9 +9,14 @@ import 'train_screen.dart';
 /// Bottom-navigation shell: Train / History / Settings over an IndexedStack,
 /// so tab state (and the Train stats) survive tab switches.
 class ShellScreen extends StatefulWidget {
-  const ShellScreen({super.key, required this.repo});
+  const ShellScreen({
+    super.key,
+    required this.repo,
+    required this.controller,
+  });
 
   final SessionRepository repo;
+  final SettingsController controller;
 
   @override
   State<ShellScreen> createState() => _ShellScreenState();
@@ -27,7 +33,7 @@ class _ShellScreenState extends State<ShellScreen> {
         children: [
           TrainScreen(repo: widget.repo),
           HistoryScreen(repo: widget.repo),
-          const SettingsScreen(),
+          SettingsScreen(controller: widget.controller),
         ],
       ),
       bottomNavigationBar: NavigationBar(
