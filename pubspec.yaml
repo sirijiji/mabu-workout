@@ -53,9 +53,21 @@ dev_dependencies:
 
   sqflite_common_ffi: ^2.3.0
   flutter_native_splash: ^2.4.0
+  flutter_launcher_icons: ^0.14.0
+
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: "assets/icon/mabu.png"
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
+
+# Native launch splash: deep martial red, the in-app splash draws the 馬步 mark.
+flutter_native_splash:
+  color: "#C62828"
+  android: true
+  ios: false
 
 # The following section is specific to Flutter packages.
 flutter:
