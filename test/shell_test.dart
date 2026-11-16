@@ -26,7 +26,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(NavigationBar), findsOneWidget);
     expect(
-      find.descendant(of: find.byType(IndexedStack), matching: find.text('Train')),
+      find.descendant(of: find.byType(IndexedStack), matching: find.text('START HOLD')),
       findsOneWidget,
     );
   });
@@ -37,7 +37,7 @@ void main() {
       MaterialApp(home: ShellScreen(repo: repo)),
     );
     expect(
-      find.descendant(of: find.byType(IndexedStack), matching: find.text('Train')),
+      find.descendant(of: find.byType(IndexedStack), matching: find.text('START HOLD')),
       findsOneWidget,
     );
     await tester.tap(find.byIcon(Icons.history));
