@@ -40,4 +40,58 @@ void main() {
     await repo.delete(s.id!);
     expect(await repo.allSessions(), isEmpty);
   });
+
+  // Aggregate-query tests use dates relative to DateTime.now() —
+  // todaySeconds() compares against the real local today.
+  test('two holds same day sum once in totals', () async {
+    final now = DateTime.now();
+    await repo.insert(
+      seconds: 60,
+      startedAt: DateTime(now.year, now.month, now.day, 8),
+    );
+    await repo.insert(
+      seconds: 90,
+      startedAt: DateTime(now.year, now.month, now.day, 20),
+    );
+    final totals = await repo.lastNDayTotals(7);
+    expect(totals.length, 7);
+    expect(totals.last.seconds, 150);
+    expect(totals.last.count, 2);
+    expect(await repo.todaySeconds(), 150);
+  });
+
+  test('bestSeconds picks max', () async {
+    final now = DateTime.now();
+    await repo.insert(seconds: 60, startedAt: now.subtract(const Duration(days: 1)));
+    await repo.insert(seconds: 90, startedAt: now);
+    expect(await repo.bestSeconds(), 90);
+  });
+
+  test('bestSeconds zero when empty', () async {
+    expect(await repo.bestSeconds(), 0);
+  });
+
+  test('streakDays over real rows', () async {
+    final now = DateTime.now();
+    await repo.insert(
+      seconds: 60,
+      startedAt: now.subtract(const Duration(days: 1)),
+    );
+    await repo.insert(seconds: 60, startedAt: now);
+    expect(await repo.streakDays(), 2);
+  });
+
+  test('groupedByDay newest day first', () async {
+    final now = DateTime.now();
+    await repo.insert(
+      seconds: 60,
+      startedAt: now.subtract(const Duration(days: 1)),
+    );
+    await repo.insert(seconds: 90, startedAt: now);
+    final grouped = await repo.groupedByDay();
+    expect(grouped.length, 2);
+    final dates = grouped.keys.toList();
+    expect(dates.first.compareTo(dates.last), greaterThan(0));
+    expect(grouped[dates.first]!.single.seconds, 90);
+  });
 }
