@@ -57,4 +57,25 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('History'), findsWidgets);
   });
+
+  testWidgets('tabs live-refresh when a hold is saved', (tester) async {
+    final repo = SessionRepository(AppDatabase());
+    final built = await makeTestController();
+    await tester.pumpWidget(
+      MaterialApp(home: ShellScreen(repo: repo, controller: built.controller)),
+    );
+    expect(find.text('0 d'), findsOneWidget);
+
+    // A hold recorded while the shell is mounted (e.g. from the timer route).
+    await repo.insert(seconds: 60, startedAt: DateTime.now());
+    await tester.pumpAndSettle();
+
+    // Train reflects it without a restart...
+    expect(find.text('1:00'), findsWidgets);
+    // ...and History shows the row.
+    await tester.tap(find.byIcon(Icons.history));
+    await tester.pumpAndSettle();
+    expect(find.text('1:00'), findsOneWidget);
+    expect(find.text('No holds yet. Hold your first mabu!'), findsNothing);
+  });
 }

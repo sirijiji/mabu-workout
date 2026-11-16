@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import '../models/session.dart';
 import 'app_database.dart';
 import 'stats.dart';
@@ -11,8 +13,9 @@ class DayTotal {
   const DayTotal({required this.date, required this.seconds, required this.count});
 }
 
-/// CRUD + aggregate queries over the `sessions` table.
-class SessionRepository {
+/// CRUD + aggregate queries over the `sessions` table. Notifies listeners
+/// after every insert/delete so screens sharing it stay live.
+class SessionRepository extends ChangeNotifier {
   final AppDatabase db;
 
   SessionRepository(this.db);
@@ -35,6 +38,7 @@ class SessionRepository {
   Future<Session> _insert(Session s) async {
     final database = await db.database;
     final id = await database.insert('sessions', s.toMap());
+    notifyListeners();
     return Session(
       id: id,
       date: s.date,
@@ -56,6 +60,7 @@ class SessionRepository {
   Future<void> delete(int id) async {
     final database = await db.database;
     await database.delete('sessions', where: 'id = ?', whereArgs: [id]);
+    notifyListeners();
   }
 
   /// Longest single hold, 0 if none.

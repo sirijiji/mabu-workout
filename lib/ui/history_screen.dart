@@ -24,7 +24,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
   @override
   void initState() {
     super.initState();
+    widget.repo.addListener(_load);
     _load();
+  }
+
+  @override
+  void dispose() {
+    widget.repo.removeListener(_load);
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -57,7 +64,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     );
     if (confirmed != true) return;
     await widget.repo.delete(id);
-    await _load();
+    // The repository notifies listeners, which reloads this screen.
   }
 
   @override

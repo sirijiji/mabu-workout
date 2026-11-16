@@ -1,4 +1,4 @@
-package com.mabu.mabu_workout
+package com.mabu.workout
 
 import io.flutter.embedding.android.FlutterActivity
 

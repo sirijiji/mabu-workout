@@ -94,4 +94,15 @@ void main() {
     expect(dates.first.compareTo(dates.last), greaterThan(0));
     expect(grouped[dates.first]!.single.seconds, 90);
   });
+
+  test('notifies listeners on insert and delete', () async {
+    var notified = 0;
+    repo.addListener(() => notified++);
+
+    final s = await repo.insert(seconds: 30, startedAt: DateTime.now());
+    expect(notified, 1);
+
+    await repo.delete(s.id!);
+    expect(notified, 2);
+  });
 }

@@ -62,7 +62,7 @@ void main() {
     expect(find.text('0:00'), findsOneWidget);
 
     clock.advance(const Duration(minutes: 1, seconds: 1));
-    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
 
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
@@ -97,6 +97,41 @@ void main() {
     await tester.tap(find.text('Discard'));
     await tester.pumpAndSettle();
 
+    expect(await repo.allSessions(), isEmpty);
+  });
+
+  testWidgets('done freezes the hold — later time is not saved', (tester) async {
+    await pumpTimer(tester);
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+    clock.advance(const Duration(minutes: 1, seconds: 1));
+    await tester.pump(const Duration(milliseconds: 200));
+
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+
+    // Time keeps passing while the user reads the dialog.
+    clock.advance(const Duration(seconds: 10));
+    await tester.pump(const Duration(milliseconds: 200));
+
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect((await repo.allSessions()).single.seconds, 61);
+  });
+
+  testWidgets('system back while running asks before discarding',
+      (tester) async {
+    await pumpTimer(tester);
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Discard this hold?'), findsOneWidget);
     expect(await repo.allSessions(), isEmpty);
   });
 }

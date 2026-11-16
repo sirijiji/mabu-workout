@@ -31,6 +31,8 @@ class _TimerScreenState extends State<TimerScreen> {
   bool _running = false;
   DateTime? _start;
   Duration _elapsed = Duration.zero;
+  Duration? _frozen;
+  bool _allowPop = false;
   int _best = 0;
 
   Timer? _countdownTimer;
@@ -82,28 +84,38 @@ class _TimerScreenState extends State<TimerScreen> {
     super.dispose();
   }
 
-  Future<void> _save() async {
-    _tickTimer?.cancel();
-    final seconds = max(1, _elapsed.inSeconds);
+  Future<void> _save(Duration held) async {
+    final seconds = max(1, held.inSeconds);
     await widget.repo.insert(seconds: seconds, startedAt: _start!);
-    if (mounted) Navigator.of(context).pop();
+    if (mounted) _popScreen();
+  }
+
+  void _popScreen() {
+    _allowPop = true;
+    Navigator.of(context).pop();
   }
 
   Future<void> _confirmDone() async {
-    final seconds = _elapsed.inSeconds;
+    // Freeze first: the number in the dialog is the number that gets saved.
+    _tickTimer?.cancel();
+    final held = _elapsed;
+    setState(() => _frozen = held);
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        content: Text('Hold ${formatDuration(seconds)} — Save?'),
+        content: Text('Hold ${formatDuration(held.inSeconds)} — Save?'),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              _popScreen();
+            },
             child: const Text('Discard'),
           ),
           FilledButton(
             onPressed: () {
               Navigator.of(ctx).pop();
-              _save();
+              _save(held);
             },
             child: const Text('Save'),
           ),
@@ -125,7 +137,7 @@ class _TimerScreenState extends State<TimerScreen> {
           FilledButton(
             onPressed: () {
               Navigator.of(ctx).pop();
-              Navigator.of(context).pop();
+              _popScreen();
             },
             child: const Text('Discard'),
           ),
@@ -136,15 +148,24 @@ class _TimerScreenState extends State<TimerScreen> {
 
   void _cancelCountdown() {
     _countdownTimer?.cancel();
-    Navigator.of(context).pop();
+    _popScreen();
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: _running ? _buildRunning(context) : _buildCountdown(context),
+    final shown = _frozen ?? _elapsed;
+    return PopScope(
+      // A running hold must not die on an accidental back gesture;
+      // the countdown may be cancelled freely.
+      canPop: !_running || _allowPop,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _running) _confirmGiveUp();
+      },
+      child: Scaffold(
+        body: SafeArea(
+          child: Center(
+            child: _running ? _buildRunning(context, shown) : _buildCountdown(context),
+          ),
         ),
       ),
     );
@@ -173,11 +194,11 @@ class _TimerScreenState extends State<TimerScreen> {
     );
   }
 
-  Widget _buildRunning(BuildContext context) {
+  Widget _buildRunning(BuildContext context, Duration shown) {
     final theme = Theme.of(context);
     final best = _best;
     final progress = best > 0
-        ? (_elapsed.inSeconds / best).clamp(0.0, 1.0)
+        ? (shown.inSeconds / best).clamp(0.0, 1.0)
         : 0.0;
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -195,7 +216,7 @@ class _TimerScreenState extends State<TimerScreen> {
               ),
               Center(
                 child: Text(
-                  formatDuration(_elapsed.inSeconds),
+                  formatDuration(shown.inSeconds),
                   style: theme.textTheme.displayMedium?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),

@@ -23,7 +23,14 @@ class _TrainScreenState extends State<TrainScreen> {
   @override
   void initState() {
     super.initState();
+    widget.repo.addListener(_loadStats);
     _loadStats();
+  }
+
+  @override
+  void dispose() {
+    widget.repo.removeListener(_loadStats);
+    super.dispose();
   }
 
   Future<void> _loadStats() async {
@@ -45,6 +52,7 @@ class _TrainScreenState extends State<TrainScreen> {
         builder: (_) => TimerScreen(repo: widget.repo),
       ),
     );
+    // Savings already notified us; this covers a pop with no save.
     await _loadStats();
   }
 
