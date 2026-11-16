@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/session_repository.dart';
 import '../data/stats.dart';
 import '../services/wakelock_service.dart';
+import 'theme.dart';
 
 /// Full-screen free-hold timer: 5 s get-ready countdown, then a drift-free
 /// count-up (elapsed always recomputed from the injected clock, never
@@ -212,7 +213,10 @@ class _TimerScreenState extends State<TimerScreen> {
             children: [
               CircularProgressIndicator(
                 value: progress,
-                strokeWidth: 10,
+                strokeWidth: 12,
+                strokeCap: StrokeCap.round,
+                backgroundColor: MabuTheme.surface,
+                color: MabuTheme.primary,
               ),
               Center(
                 child: Text(

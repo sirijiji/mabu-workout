@@ -3,8 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import '../data/session_repository.dart';
 import 'theme.dart';
 
-/// Branded splash: shows the 馬步 mark while the database opens, for at least
-/// two seconds, then replaces itself with [onReady].
+/// Branded splash: shows the 馬步 mark on the night-dojo background while the
+/// database opens, for at least two seconds, then replaces itself with
+/// [onReady].
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key, required this.repo, required this.onReady});
 
@@ -36,16 +37,27 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: MabuTheme.seedRed,
+      backgroundColor: MabuTheme.bg,
       body: const Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('馬步', style: TextStyle(fontSize: 96, color: Colors.white)),
+            Text(
+              '馬步',
+              style: TextStyle(
+                fontSize: 96,
+                fontWeight: FontWeight.bold,
+                color: MabuTheme.primary,
+              ),
+            ),
             SizedBox(height: 16),
             Text(
               'Mabu Workout',
-              style: TextStyle(fontSize: 24, color: Colors.white),
+              style: TextStyle(
+                fontSize: 24,
+                letterSpacing: 1.2,
+                color: MabuTheme.text,
+              ),
             ),
           ],
         ),

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/session_repository.dart';
 import '../data/stats.dart';
+import 'theme.dart';
 import 'timer_screen.dart';
 
 /// Train tab: personal best, streak, today's total, and the start button.
@@ -65,20 +66,45 @@ class _TrainScreenState extends State<TrainScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Text(
+            Text(
               '馬步',
-              style: TextStyle(fontSize: 72, fontWeight: FontWeight.bold),
+              style: theme.textTheme.displayLarge?.copyWith(
+                fontSize: 72,
+                color: theme.colorScheme.primary,
+              ),
             ),
             const SizedBox(height: 8),
-            Text('Hold your horse stance', style: theme.textTheme.bodyLarge),
+            Text(
+              'Hold your horse stance',
+              style: theme.textTheme.bodyLarge?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+                letterSpacing: 0.3,
+              ),
+            ),
             const SizedBox(height: 32),
             Row(
               children: [
-                Expanded(child: _StatCard(label: 'Best', value: formatDuration(_best))),
+                Expanded(
+                  child: _StatCard(
+                    label: 'Best',
+                    value: formatDuration(_best),
+                  ),
+                ),
                 const SizedBox(width: 12),
-                Expanded(child: _StatCard(label: 'Streak', value: '$_streak d')),
+                Expanded(
+                  child: _StatCard(
+                    label: 'Streak',
+                    value: '$_streak d',
+                    valueColor: _streak > 0 ? MabuTheme.success : null,
+                  ),
+                ),
                 const SizedBox(width: 12),
-                Expanded(child: _StatCard(label: 'Today', value: formatDuration(_today))),
+                Expanded(
+                  child: _StatCard(
+                    label: 'Today',
+                    value: formatDuration(_today),
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 48),
@@ -101,10 +127,15 @@ class _TrainScreenState extends State<TrainScreen> {
 }
 
 class _StatCard extends StatelessWidget {
-  const _StatCard({required this.label, required this.value});
+  const _StatCard({
+    required this.label,
+    required this.value,
+    this.valueColor,
+  });
 
   final String label;
   final String value;
+  final Color? valueColor;
 
   @override
   Widget build(BuildContext context) {
@@ -117,12 +148,18 @@ class _StatCard extends StatelessWidget {
             Text(
               value,
               style: theme.textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.bold,
-                color: theme.colorScheme.primary,
+                fontSize: 26,
+                color: valueColor ?? theme.colorScheme.primary,
               ),
             ),
             const SizedBox(height: 4),
-            Text(label, style: theme.textTheme.labelMedium),
+            Text(
+              label.toUpperCase(),
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+                letterSpacing: 1.1,
+              ),
+            ),
           ],
         ),
       ),

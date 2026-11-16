@@ -35,7 +35,7 @@ class MabuWorkoutApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Mabu Workout',
-      theme: MabuTheme.light,
+      theme: MabuTheme.dark,
       home: SplashScreen(
         repo: repo,
         onReady: ShellScreen(repo: repo, controller: controller),
