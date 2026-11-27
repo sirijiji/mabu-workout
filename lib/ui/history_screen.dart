@@ -3,13 +3,17 @@ import 'package:material_ui/material_ui.dart';
 import '../data/session_repository.dart';
 import '../data/stats.dart';
 import '../models/session.dart';
+import 'theme.dart';
 
 /// History tab: last-7-days bars on top, holds grouped by day below.
 /// Long-press a hold to delete it (with confirmation).
 class HistoryScreen extends StatefulWidget {
-  const HistoryScreen({super.key, required this.repo});
+  const HistoryScreen({super.key, required this.repo, this.clock});
 
   final SessionRepository repo;
+
+  /// Injected clock — the "last 7 days" window follows it.
+  final DateTime Function()? clock;
 
   @override
   State<HistoryScreen> createState() => _HistoryScreenState();
@@ -72,32 +76,63 @@ class _HistoryScreenState extends State<HistoryScreen> {
     if (!_loaded) {
       return const Center(child: CircularProgressIndicator());
     }
-    if (_groups.isEmpty) {
-      return const Center(
-        child: Text('No holds yet. Hold your first mabu!'),
-      );
-    }
     return SafeArea(
       child: Column(
         children: [
+          // The week chart stays put even with no history at all; only the
+          // day groups below it give way to the empty message.
           Padding(
             padding: const EdgeInsets.all(16),
             child: _WeekBars(totals: _totals),
           ),
           const Divider(height: 1),
           Expanded(
-            child: ListView(
-              children: [
-                for (final entry in _groups.entries)
-                  _DayGroup(
-                    date: entry.key,
-                    sessions: entry.value,
-                    onLongPress: (id) => _confirmDelete(id),
+            child: _groups.isEmpty
+                ? const _EmptyHistory()
+                : ListView(
+                    children: [
+                      for (final entry in _groups.entries)
+                        _DayGroup(
+                          date: entry.key,
+                          sessions: entry.value,
+                          onLongPress: (id) => _confirmDelete(id),
+                        ),
+                    ],
                   ),
-              ],
-            ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _EmptyHistory extends StatelessWidget {
+  const _EmptyHistory();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.self_improvement,
+              size: 40,
+              color: MabuTheme.muted,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'No holds yet. Hold your first mabu!',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyLarge?.copyWith(
+                color: MabuTheme.muted,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -110,6 +145,9 @@ class _WeekBars extends StatelessWidget {
 
   static const _weekdayInitials = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
+  static const _maxBarHeight = 48.0;
+  static const _stubHeight = 2.0;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -118,24 +156,39 @@ class _WeekBars extends StatelessWidget {
     return Row(
       key: const Key('day-bars'),
       crossAxisAlignment: CrossAxisAlignment.end,
+      // A fixed track: zero-height bars are not laid out at all, so every
+      // day needs room for its tallest possible bar plus the label.
       children: [
         for (var i = 0; i < totals.length; i++)
           Expanded(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Container(
-                  height: totals[i].seconds == 0
-                      ? 2
-                      : (48 * totals[i].seconds / (maxSeconds == 0 ? 1 : maxSeconds))
-                          .clamp(4, 48),
-                  margin: const EdgeInsets.symmetric(horizontal: 4),
-                  decoration: BoxDecoration(
-                    color: totals[i].seconds == 0
-                        ? theme.colorScheme.outlineVariant
-                        : theme.colorScheme.primary,
-                    borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(4),
+                // Pins the column height so a short bar still occupies its
+                // slot instead of collapsing the row.
+                SizedBox(
+                  height: _maxBarHeight,
+                  child: Align(
+                    alignment: Alignment.bottomCenter,
+                    child: Container(
+                      key: const Key('day-bar'),
+                      height: totals[i].seconds == 0
+                          ? _stubHeight
+                          // Seconds, never minutes: a 40 s hold must still
+                          // draw a bar.
+                          : (_maxBarHeight *
+                                  totals[i].seconds /
+                                  (maxSeconds == 0 ? 1 : maxSeconds))
+                              .clamp(4, _maxBarHeight),
+                      margin: const EdgeInsets.symmetric(horizontal: 4),
+                      decoration: BoxDecoration(
+                        color: totals[i].seconds == 0
+                            ? theme.colorScheme.outlineVariant
+                            : theme.colorScheme.primary,
+                        borderRadius: const BorderRadius.vertical(
+                          top: Radius.circular(4),
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -174,7 +227,7 @@ class _DayGroup extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
           child: Text(
-            '$date · ${formatDuration(total)}',
+            '$date - ${formatDuration(total)}',
             style: theme.textTheme.titleSmall,
           ),
         ),
