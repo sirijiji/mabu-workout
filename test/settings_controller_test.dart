@@ -57,4 +57,52 @@ void main() {
     await c.setTime(6, 45);
     expect(reminder.scheduled.last, (hour: 6, minute: 45));
   });
+
+  test('a scheduling failure leaves the reminder off', () async {
+    reminder.throwOnSchedule = true;
+    final c = SettingsController(reminder: reminder, prefs: prefs);
+
+    final ok = await c.setEnabled(true);
+
+    expect(ok, isFalse);
+    expect(c.reminderEnabled, isFalse);
+    expect(prefs.getBool('reminder_enabled'), isFalse);
+  });
+
+  test('an exception from the permission channel reads as denied', () async {
+    reminder.throwOnPermission = true;
+    final c = SettingsController(reminder: reminder, prefs: prefs);
+
+    final ok = await c.setEnabled(true);
+
+    expect(ok, isFalse);
+    expect(c.reminderEnabled, isFalse);
+    expect(reminder.scheduled, isEmpty);
+  });
+
+  test('a failed reschedule keeps the stored time and the switch', () async {
+    final c = SettingsController(reminder: reminder, prefs: prefs);
+    await c.setEnabled(true);
+    reminder.throwOnSchedule = true;
+
+    await c.setTime(6, 45);
+
+    // The new time is remembered even though the plugin refused.
+    expect(c.reminderHour, 6);
+    expect(c.reminderMinute, 45);
+    expect(prefs.getInt('reminder_hour'), 6);
+    expect(c.reminderEnabled, isTrue);
+  });
+
+  test('a failed cancel still turns the reminder off', () async {
+    final c = SettingsController(reminder: reminder, prefs: prefs);
+    await c.setEnabled(true);
+    reminder.throwOnCancel = true;
+
+    final ok = await c.setEnabled(false);
+
+    expect(ok, isTrue);
+    expect(c.reminderEnabled, isFalse);
+    expect(prefs.getBool('reminder_enabled'), isFalse);
+  });
 }

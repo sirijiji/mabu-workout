@@ -7,6 +7,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 class FakeReminderService implements ReminderService {
   bool grant = true;
   bool throwOnSchedule = false;
+  bool throwOnPermission = false;
+  bool throwOnCancel = false;
   final List<({int hour, int minute})> scheduled = [];
   int cancelCalls = 0;
   int permissionRequests = 0;
@@ -14,6 +16,7 @@ class FakeReminderService implements ReminderService {
   @override
   Future<bool> requestPermission() async {
     permissionRequests++;
+    if (throwOnPermission) throw Exception('permission channel broken');
     return grant;
   }
 
@@ -26,6 +29,7 @@ class FakeReminderService implements ReminderService {
   @override
   Future<void> cancel() async {
     cancelCalls++;
+    if (throwOnCancel) throw Exception('plugin unavailable');
   }
 }
 

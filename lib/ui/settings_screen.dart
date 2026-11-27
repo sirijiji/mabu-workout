@@ -21,6 +21,12 @@ class SettingsScreen extends StatelessWidget {
         hour: controller.reminderHour,
         minute: controller.reminderMinute,
       ),
+      // Always 24 h: the app is English-only and "06:45" reads unambiguously,
+      // while the phone's 12/24 h setting would otherwise flip this dialog.
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+        child: child ?? const SizedBox.shrink(),
+      ),
     );
     if (picked == null) return;
     await controller.setTime(picked.hour, picked.minute);
