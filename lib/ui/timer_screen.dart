@@ -286,6 +286,7 @@ class _CountdownView extends StatelessWidget {
             'Get into your 馬步',
             textAlign: TextAlign.center,
             style: theme.textTheme.headlineSmall?.copyWith(
+              fontFamilyFallback: MabuTheme.cjkFallback,
               fontSize: 28,
               color: MabuTheme.text,
             ),

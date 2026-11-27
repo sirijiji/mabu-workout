@@ -44,10 +44,8 @@ class _SplashScreenState extends State<SplashScreen> {
           children: [
             Text(
               '馬步',
-              style: TextStyle(
+              style: MabuTheme.markStyle.copyWith(
                 fontSize: 96,
-                fontWeight: FontWeight.bold,
-                color: MabuTheme.primary,
                 shadows: [
                   Shadow(
                     color: MabuTheme.primary.withValues(alpha: 0.45),

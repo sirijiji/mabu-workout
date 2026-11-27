@@ -103,6 +103,7 @@ class _TrainScreenState extends State<TrainScreen> {
               style: theme.textTheme.displayLarge?.copyWith(
                 fontSize: 72,
                 color: theme.colorScheme.primary,
+                fontFamilyFallback: MabuTheme.cjkFallback,
               ),
             ),
             const SizedBox(height: 8),

@@ -1,5 +1,5 @@
 name: mabu_workout
-description: "A new Flutter project."
+description: "Mabu Workout — hold your horse stance, track the seconds."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -54,6 +54,9 @@ dev_dependencies:
   sqflite_common_ffi: ^2.3.0
   flutter_native_splash: ^2.4.0
   flutter_launcher_icons: ^0.14.0
+  # Reads pubspec.yaml in test/assets_test.dart to prove the CJK subset is
+  # declared; yaml already ships as a transitive dependency.
+  yaml: ^3.1.0
 
 flutter_launcher_icons:
   android: true
@@ -90,6 +93,13 @@ flutter:
         - asset: assets/fonts/BarlowCondensed-SemiBold.ttf
           weight: 600
         - asset: assets/fonts/BarlowCondensed-Bold.ttf
+          weight: 700
+    # Only the two glyphs 馬 and 步, cut from Noto Serif SC (SIL OFL) with
+    # fontTools so the app bundles 3.7 kB instead of a 25 MB CJK font. Neither
+    # Barlow family has CJK coverage, so without this 馬步 is drawn as tofu.
+    - family: MabuCJK
+      fonts:
+        - asset: assets/fonts/MabuCJK-Subset.ttf
           weight: 700
 
   # To add assets to your application, add an assets section, like this:

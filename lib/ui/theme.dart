@@ -14,6 +14,21 @@ class MabuTheme {
   static const text = Color(0xFFF8FAFC);
   static const muted = Color(0xFFCBD5E1);
 
+  /// Fallback for 馬步: neither Barlow family has CJK coverage, and Android
+  /// silently substitutes a system font at a different weight. Bundling the
+  /// two-glyph subset (see pubspec) keeps the mark on-brand and offline.
+  static const cjkFamily = 'MabuCJK';
+  static const cjkFallback = <String>[cjkFamily];
+
+  /// Style for the 馬步 mark: condensed display type for the numerals, the
+  /// bundled CJK subset for the hanzi.
+  static const markStyle = TextStyle(
+    fontFamily: 'BarlowCondensed',
+    fontFamilyFallback: cjkFallback,
+    fontWeight: FontWeight.w700,
+    color: primary,
+  );
+
   static ThemeData get dark {
     final base = ThemeData.dark().textTheme.apply(fontFamily: 'Barlow');
     return ThemeData(

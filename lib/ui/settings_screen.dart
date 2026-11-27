@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../services/settings_controller.dart';
+import 'theme.dart';
 
 /// Settings tab: daily reminder toggle + time picker.
 class SettingsScreen extends StatelessWidget {
@@ -42,7 +43,10 @@ class SettingsScreen extends StatelessWidget {
             children: [
               SwitchListTile(
                 title: const Text('Daily reminder'),
-                subtitle: const Text('A nudge to hold your 馬步'),
+                subtitle: Text(
+                  'A nudge to hold your 馬步',
+                  style: TextStyle(fontFamilyFallback: MabuTheme.cjkFallback),
+                ),
                 value: controller.reminderEnabled,
                 onChanged: (value) async {
                   final ok = await controller.setEnabled(value);
