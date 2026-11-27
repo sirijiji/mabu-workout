@@ -8,7 +8,7 @@ void main() {
 
   setUpAll(() {
     sqfliteFfiInit();
-    databaseFactory = databaseFactoryFfi;
+    databaseFactory = databaseFactoryFfiNoIsolate;
   });
 
   setUp(() {
@@ -104,5 +104,62 @@ void main() {
 
     await repo.delete(s.id!);
     expect(notified, 2);
+  });
+
+  group('injected clock', () {
+    // 2026-11-01T00:10 local — a moment a UTC-based "today" would disagree on.
+    final now = DateTime(2026, 11, 1, 0, 10);
+
+    setUp(() {
+      repo = SessionRepository(AppDatabase(), clock: () => now);
+    });
+
+    test('todaySeconds uses the injected local day', () async {
+      await repo.insert(seconds: 45, startedAt: DateTime(2026, 11, 1, 0, 5));
+      await repo.insert(seconds: 30, startedAt: DateTime(2026, 10, 31, 23, 55));
+      expect(await repo.todaySeconds(), 45);
+    });
+
+    test('streakDays ends on the injected day', () async {
+      await repo.insert(seconds: 10, startedAt: DateTime(2026, 11, 1, 0, 1));
+      await repo.insert(seconds: 10, startedAt: DateTime(2026, 10, 31, 23, 0));
+      await repo.insert(seconds: 10, startedAt: DateTime(2026, 10, 30, 12, 0));
+      expect(await repo.streakDays(), 3);
+    });
+
+    test('lastNDayTotals window ends on the injected day', () async {
+      await repo.insert(seconds: 20, startedAt: DateTime(2026, 11, 1, 0, 1));
+      final totals = await repo.lastNDayTotals(7);
+      expect(totals.map((t) => t.date), [
+        '2026-10-26',
+        '2026-10-27',
+        '2026-10-28',
+        '2026-10-29',
+        '2026-10-30',
+        '2026-10-31',
+        '2026-11-01',
+      ]);
+      expect(totals.last.seconds, 20);
+      expect(totals.first.seconds, 0);
+    });
+  });
+
+  test('DayTotal value equality', () {
+    expect(
+      const DayTotal(date: '2026-11-01', seconds: 30, count: 1),
+      const DayTotal(date: '2026-11-01', seconds: 30, count: 1),
+    );
+    expect(
+      const DayTotal(date: '2026-11-01', seconds: 30, count: 1),
+      isNot(const DayTotal(date: '2026-11-01', seconds: 31, count: 1)),
+    );
+    expect(
+      const DayTotal(date: '2026-11-01', seconds: 30, count: 1).hashCode,
+      const DayTotal(date: '2026-11-01', seconds: 30, count: 1).hashCode,
+    );
+    expect(
+      const DayTotal(date: '2026-11-01', seconds: 30, count: 1).toString(),
+      'DayTotal(2026-11-01, 30s, 1 holds)',
+    );
   });
 }

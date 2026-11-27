@@ -11,14 +11,32 @@ class DayTotal {
   final int count;
 
   const DayTotal({required this.date, required this.seconds, required this.count});
+
+  @override
+  bool operator ==(Object other) =>
+      other is DayTotal &&
+      other.date == date &&
+      other.seconds == seconds &&
+      other.count == count;
+
+  @override
+  int get hashCode => Object.hash(date, seconds, count);
+
+  @override
+  String toString() => 'DayTotal($date, ${seconds}s, $count holds)';
 }
 
 /// CRUD + aggregate queries over the `sessions` table. Notifies listeners
 /// after every insert/delete so screens sharing it stay live.
+///
+/// "Today" is read from [clock] (local time) so tests can pin the day
+/// instead of depending on when the suite happens to run.
 class SessionRepository extends ChangeNotifier {
   final AppDatabase db;
+  final DateTime Function() _clock;
 
-  SessionRepository(this.db);
+  SessionRepository(this.db, {DateTime Function()? clock})
+      : _clock = clock ?? DateTime.now;
 
   Future<Session> insert({
     required int seconds,
@@ -72,7 +90,7 @@ class SessionRepository extends ChangeNotifier {
 
   /// Sum of seconds held today (local), 0 if none.
   Future<int> todaySeconds() async {
-    final today = formatDate(DateTime.now());
+    final today = formatDate(_clock());
     final all = await allSessions();
     return all
         .where((s) => s.date == today)
@@ -82,13 +100,12 @@ class SessionRepository extends ChangeNotifier {
   /// Consecutive-day streak over all recorded holds.
   Future<int> streakDays() async {
     final all = await allSessions();
-    return computeStreak(all.map((s) => s.date).toSet(), DateTime.now());
+    return computeStreak(all.map((s) => s.date).toSet(), _clock());
   }
 
   /// Totals for the last [n] local days, oldest → newest, zero-days included.
   Future<List<DayTotal>> lastNDayTotals(int n) async {
-    final today = DateTime.now();
-    final dates = lastNDates(today, n);
+    final dates = lastNDates(_clock(), n);
     final totals = {
       for (final d in dates) d: DayTotal(date: d, seconds: 0, count: 0),
     };

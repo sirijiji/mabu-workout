@@ -31,4 +31,33 @@ void main() {
   test('empty', () {
     expect(computeStreak({}, DateTime(2026, 11, 16)), 0);
   });
+
+  test('streak crosses a month boundary on local dates', () {
+    expect(
+      computeStreak({'2026-10-31', '2026-11-01'}, DateTime(2026, 11, 1)),
+      2,
+    );
+  });
+
+  test('streak crosses a leap-day boundary', () {
+    expect(
+      computeStreak(
+        {'2028-02-28', '2028-02-29', '2028-03-01'},
+        DateTime(2028, 3, 1),
+      ),
+      3,
+    );
+  });
+
+  test('lastNDates crosses a year boundary', () {
+    expect(lastNDates(DateTime(2027, 1, 2), 3), [
+      '2026-12-31',
+      '2027-01-01',
+      '2027-01-02',
+    ]);
+  });
+
+  test('formatDate pads single-digit months and days', () {
+    expect(formatDate(DateTime(2026, 3, 7, 23, 59)), '2026-03-07');
+  });
 }
