@@ -36,3 +36,9 @@ failing test at a time.
 5. Settings: granted/denied tests.
 6. Splash + platform-channel back test.
 7. Assets, licences, README, analyze, full suite, release APK.
+
+## Progress log
+
+- Step 1 done (`3ff4056`): repository clock injection, `DayTotal` equality, rollover streak tests.
+- Step 2 done (`07f25d0`): clock-driven countdown that ends on a real instant, frozen save, retryable save snackbar, ember→green ring, wakelock retry, `main-readout` key shared by countdown and hold.
+- Step 3 done (`888a1e7`): Train keys (`stat-Best` / `stat-Streak` / `stat-Today`), "0 days" copy, clock + wakelock threaded from `main` → shell → train → timer, end-to-end save/snackbar test.
