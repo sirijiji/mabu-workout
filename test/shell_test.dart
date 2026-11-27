@@ -64,7 +64,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(home: ShellScreen(repo: repo, controller: built.controller)),
     );
-    expect(find.text('0 d'), findsOneWidget);
+    expect(find.text('0 days'), findsOneWidget);
 
     // A hold recorded while the shell is mounted (e.g. from the timer route).
     await repo.insert(seconds: 60, startedAt: DateTime.now());

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/session_repository.dart';
 import '../services/settings_controller.dart';
+import '../services/wakelock_service.dart';
 import 'history_screen.dart';
 import 'settings_screen.dart';
 import 'train_screen.dart';
@@ -13,10 +14,17 @@ class ShellScreen extends StatefulWidget {
     super.key,
     required this.repo,
     required this.controller,
+    this.clock,
+    this.wakelock,
   });
 
   final SessionRepository repo;
   final SettingsController controller;
+
+  /// Injected clock and wakelock, threaded down to the timer so tests can
+  /// drive hold time without waiting.
+  final DateTime Function()? clock;
+  final WakelockService? wakelock;
 
   @override
   State<ShellScreen> createState() => _ShellScreenState();
@@ -31,7 +39,11 @@ class _ShellScreenState extends State<ShellScreen> {
       body: IndexedStack(
         index: _index,
         children: [
-          TrainScreen(repo: widget.repo),
+          TrainScreen(
+            repo: widget.repo,
+            clock: widget.clock,
+            wakelock: widget.wakelock,
+          ),
           HistoryScreen(repo: widget.repo),
           SettingsScreen(controller: widget.controller),
         ],

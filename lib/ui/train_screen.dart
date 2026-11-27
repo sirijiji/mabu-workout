@@ -3,15 +3,27 @@ import 'package:material_ui/material_ui.dart';
 import '../data/session_repository.dart';
 import '../data/stats.dart';
 import '../models/session.dart';
+import '../services/wakelock_service.dart';
 import 'theme.dart';
 import 'timer_screen.dart';
 
 /// Train tab: personal best, streak, today's total, and the start button.
 /// Stats reload whenever the timer route pops.
 class TrainScreen extends StatefulWidget {
-  const TrainScreen({super.key, required this.repo});
+  const TrainScreen({
+    super.key,
+    required this.repo,
+    this.clock,
+    this.wakelock,
+  });
 
   final SessionRepository repo;
+
+  /// Injected clock — tests move "today" and hold time without waiting.
+  final DateTime Function()? clock;
+
+  /// Injected wakelock, handed to the timer route.
+  final WakelockService? wakelock;
 
   @override
   State<TrainScreen> createState() => _TrainScreenState();
@@ -51,7 +63,11 @@ class _TrainScreenState extends State<TrainScreen> {
     final saved = await Navigator.of(context).push<Session>(
       MaterialPageRoute<Session>(
         fullscreenDialog: true,
-        builder: (_) => TimerScreen(repo: widget.repo),
+        builder: (_) => TimerScreen(
+          repo: widget.repo,
+          clock: widget.clock,
+          wakelock: widget.wakelock,
+        ),
       ),
     );
     if (!mounted) return;
@@ -110,7 +126,7 @@ class _TrainScreenState extends State<TrainScreen> {
                 Expanded(
                   child: _StatCard(
                     label: 'Streak',
-                    value: '$_streak d',
+                    value: _streak == 1 ? '1 day' : '$_streak days',
                     valueColor: _streak > 0 ? MabuTheme.success : null,
                   ),
                 ),
@@ -181,6 +197,7 @@ class _StatCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Card(
+      key: Key('stat-$label'),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
         child: Column(
