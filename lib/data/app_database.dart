@@ -36,6 +36,13 @@ class AppDatabase {
     );
     return _db!;
   }
+
+  /// Releases the handle; the next [database] access reopens.
+  Future<void> close() async {
+    final db = _db;
+    _db = null;
+    if (db != null) await db.close();
+  }
 }
 
 /// Local `'yyyy-MM-dd'` for a moment. Kept next to the DB schema because the

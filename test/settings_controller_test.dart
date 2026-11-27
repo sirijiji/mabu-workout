@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mabu_workout/services/settings_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'fakes.dart';
+import 'support/fakes.dart';
 
 void main() {
   late FakeReminderService reminder;

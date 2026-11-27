@@ -12,7 +12,7 @@ import 'ui/theme.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final db = AppDatabase(path: await defaultDatabasePath());
-  final repo = SessionRepository(db);
+  final repo = SessionRepository(db, clock: DateTime.now);
   final prefs = await SharedPreferences.getInstance();
   final controller = SettingsController(
     reminder: ReminderServiceImpl(),

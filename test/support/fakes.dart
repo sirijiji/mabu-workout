@@ -1,0 +1,69 @@
+import 'package:mabu_workout/services/reminder_service.dart';
+import 'package:mabu_workout/services/settings_controller.dart';
+import 'package:mabu_workout/services/wakelock_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Recording fake — lets tests assert scheduling without the plugin.
+class FakeReminderService implements ReminderService {
+  bool grant = true;
+  bool throwOnSchedule = false;
+  final List<({int hour, int minute})> scheduled = [];
+  int cancelCalls = 0;
+  int permissionRequests = 0;
+
+  @override
+  Future<bool> requestPermission() async {
+    permissionRequests++;
+    return grant;
+  }
+
+  @override
+  Future<void> scheduleDaily(int hour, int minute) async {
+    if (throwOnSchedule) throw Exception('plugin unavailable');
+    scheduled.add((hour: hour, minute: minute));
+  }
+
+  @override
+  Future<void> cancel() async {
+    cancelCalls++;
+  }
+}
+
+/// Recording wakelock fake; [failFirstEnable] makes the first call fail.
+class FakeWakelock implements WakelockService {
+  int enabledCalls = 0;
+  int disabledCalls = 0;
+  bool failFirstEnable = false;
+
+  @override
+  Future<void> enable() async {
+    enabledCalls++;
+    if (failFirstEnable) {
+      failFirstEnable = false;
+      throw Exception('wakelock unavailable');
+    }
+  }
+
+  @override
+  Future<void> disable() async => disabledCalls++;
+}
+
+/// Mutable clock the test advances explicitly — flutter_test fakes timers but
+/// not `DateTime.now()`, so time must enter widgets through injection.
+class FakeClock {
+  FakeClock([DateTime? start]) : now = start ?? DateTime(2026, 11, 16, 7, 30);
+
+  DateTime now;
+
+  void advance(Duration d) => now = now.add(d);
+}
+
+/// SettingsController over empty mock prefs and a granting fake.
+Future<({SettingsController controller, FakeReminderService reminder})>
+    makeTestController({bool grant = true}) async {
+  SharedPreferences.setMockInitialValues({});
+  final prefs = await SharedPreferences.getInstance();
+  final reminder = FakeReminderService()..grant = grant;
+  final controller = SettingsController(reminder: reminder, prefs: prefs);
+  return (controller: controller, reminder: reminder);
+}

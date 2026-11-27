@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mabu_workout/ui/settings_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'fakes.dart';
+import 'support/fakes.dart';
 
 void main() {
   testWidgets('settings screen toggles and shows time', (tester) async {

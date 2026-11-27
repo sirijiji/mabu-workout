@@ -6,7 +6,7 @@ import 'package:mabu_workout/ui/splash_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-import 'fakes.dart';
+import 'support/fakes.dart';
 
 void main() {
   setUpAll(() {

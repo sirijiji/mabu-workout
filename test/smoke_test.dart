@@ -4,7 +4,7 @@ import 'package:mabu_workout/data/session_repository.dart';
 import 'package:mabu_workout/main.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-import 'fakes.dart';
+import 'support/fakes.dart';
 
 void main() {
   setUpAll(() {
