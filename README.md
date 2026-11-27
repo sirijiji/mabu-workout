@@ -1,37 +1,87 @@
 # Mabu Workout (馬步)
 
-A minimal, offline Android app for horse-stance (馬步 *mabu*) training.
-Hold the stance, tap Done, and track how long you can hold it.
+A minimal, offline Android app for horse-stance training. Get into your 馬步,
+hold it, tap Done — the app remembers every second you stood there.
 
-## Features
+One exercise, one number: how long you can hold. No accounts, no cloud, no
+network permission. The database lives on the phone.
 
-- Free-hold timer with a 5-second get-ready countdown and a progress ring vs your personal best
-- Personal best, current streak, and today's total on the home tab
-- History: last-7-days minutes bars + holds grouped by day (long-press to delete)
-- Daily reminder at a user-set time (Android 13+ notification permission aware)
-- Branded splash screen, dark-red martial theme
+## What it does
+
+**Train** — your best hold, your current streak, and today's total. The big
+START HOLD button opens the timer.
+
+**The timer** — a 5-second countdown ("Get into your 馬步") with a ring that
+drains away, then a drift-free count-up from the moment the hold really began.
+The ring fills against your personal best; the instant you pass it the ring
+turns green and a NEW RECORD badge fades in, so a record is noticed without
+being announced. Done freezes the duration and asks `Hold 1:23 — Save?`;
+Discard or the back gesture asks before throwing a hold away. The screen stays
+awake for the whole hold; if the OS refuses the wakelock the timer keeps
+running anyway.
+
+**History** — the last seven days as bars in seconds (a 40-second day is
+visible, not a sliver of a minute), then every hold grouped by day as
+`2026-11-27 - 4:30`. Long-press a row to delete it after a confirmation.
+
+**Settings** — a daily reminder at a time you pick (18:00 by default). On
+Android 13+ the app asks for notification permission; if you refuse, the switch
+falls back to off, nothing is scheduled, and a snackbar says why. The reminder
+survives reboots and app updates.
+
+Every hold is saved locally in SQLite. A streak counts consecutive days ending
+today — or ending yesterday, if you have not trained yet today, so the streak
+is never broken by the day still in progress.
+
+## Design — "Night Dojo"
+
+| Token | Value | Used for |
+|---|---|---|
+| base | `#0F172A` | screen background, native splash |
+| card | `#1F2937` | cards, dialogs, snackbars |
+| border | `#374151` | 1 px card and divider strokes |
+| ember | `#F97316` | primary action, ring, active nav item |
+| success | `#22C55E` | streak, record ring, saved check |
+| text / muted | `#F8FAFC` / `#CBD5E1` | body copy (both ≥ 4.5:1 on the base) |
+
+Barlow Condensed carries the big numerals, Barlow the interface text, and a
+two-glyph subset of Noto Serif SC (`assets/fonts/MabuCJK-Subset.ttf`, 3.7 kB)
+draws 馬步 — see `assets/fonts/FONTS.md`. Cards are flat with 18 px corners and
+hairline borders, the CTA is a stadium pill with an ember gradient and glow, and
+nothing animates forever.
 
 ## Stack
 
-Flutter (Material 3, `material_ui`), sqflite, shared_preferences,
-flutter_local_notifications + timezone, wakelock_plus.
+Flutter stable (Material 3 via `material_ui`), sqflite, shared_preferences,
+flutter_local_notifications + timezone, wakelock_plus. No state-management
+package: dependencies are injected through constructors and screens listen with
+`ListenableBuilder`.
 
 ## Run
 
 ```bash
 flutter pub get
-flutter run                      # debug, on a connected device/emulator
+flutter run                      # debug, on a connected device or emulator
 ```
 
 ## Test
 
 ```bash
-flutter analyze                  # must stay clean
-flutter test                     # widget + unit suites
+flutter analyze                  # must print "No issues found!"
+flutter test                     # unit + widget suites
 ```
 
-Widget tests use `sqflite_common_ffi` with the **no-isolate** factory — the
-isolate factory never completes under fake-async pumps.
+Notes for anyone extending the tests:
+
+- Widget tests use `sqflite_common_ffi` with the **no-isolate** factory — the
+  isolate factory never completes under fake-async pumps.
+- Time is injected: `SessionRepository`, `TrainScreen`, `HistoryScreen` and
+  `TimerScreen` all take a `DateTime Function() clock`, so "today", a streak or
+  a hold of 40 minutes never depends on the wall clock or on waiting.
+- Increment the fake clock **before** `pump(duration)`; ticks scheduled inside a
+  long pump fire at its end.
+- Kill stray `flutter_tester` processes if a build ever fails with "failed to
+  delete build/native_assets/...".
 
 ## Build
 
@@ -40,15 +90,24 @@ flutter build apk --release
 # → build/app/outputs/flutter-apk/app-release.apk
 ```
 
-Install on a device: `flutter install` (or `adb install <apk>`).
+`flutter install`, or `adb install build/app/outputs/flutter-apk/app-release.apk`
+on a device.
+
+The release APK carries `applicationId com.mabu.workout`, the label
+"Mabu Workout", and the permissions POST_NOTIFICATIONS, RECEIVE_BOOT_COMPLETED
+and VIBRATE — nothing else.
 
 ## Layout
 
 ```
+android/app/src/main/res/    launch themes (navy, light + dark, v31 splash), icons
+assets/fonts/                Barlow, Barlow Condensed, MabuCJK subset + OFL licences
+assets/icon/                 source icon (ember 馬步 on the navy tile)
 lib/
-  data/        app_database (schema), session_repository (CRUD + aggregates), stats (pure)
-  models/      session
-  services/    reminder_service (notifications), settings_controller, wakelock_service
-  ui/          splash, shell (nav), train, timer, history, settings, theme
-docs/superpowers/  design spec + implementation plan
+  data/       app_database (schema, path), session_repository (CRUD + aggregates), stats (pure)
+  models/     session
+  services/   reminder_service, settings_controller, wakelock_service
+  ui/         splash, shell, train, timer, history, settings, theme
+test/         unit + widget suites, test/support/fakes.dart
+docs/superpowers/  design spec, implementation plan, conformance log
 ```
