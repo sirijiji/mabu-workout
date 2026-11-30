@@ -42,11 +42,12 @@ void main() {
       for (final family in fonts) (family as Map)['family'] as String,
     };
 
-    expect(families, containsAll(['Barlow', 'BarlowCondensed', 'MabuCJK']));
-    // Barlow must be loaded before MabuCJK so digits never fall back.
+    expect(families, containsAll(['SourceSerif4', 'NotoSans', 'MabuCJK']));
+    // The Latin families load before the CJK subset, and the seal's fallback
+    // chain ends in MabuCJK so 馬步 never renders as tofu.
     expect(
       families.toList().indexOf('MabuCJK'),
-      greaterThan(families.toList().indexOf('Barlow')),
+      greaterThan(families.toList().indexOf('SourceSerif4')),
     );
   });
 

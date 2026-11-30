@@ -63,8 +63,8 @@ flutter_launcher_icons:
   ios: false
   image_path: "assets/icon/mabu.png"
   # Android 8+ masks and shrinks the legacy bitmap onto its own background;
-  # give it the Night Slate plate and a foreground inside the 66 dp safe zone.
-  adaptive_icon_background: "#0F172A"
+  # give it the ink plate and a foreground inside the 66 dp safe zone.
+  adaptive_icon_background: "#171310"
   adaptive_icon_foreground: "assets/icon/mabu_fg.png"
   # Android 13+ themed icons tint this layer by its alpha channel.
   adaptive_icon_monochrome: "assets/icon/mabu_mono.png"
@@ -72,9 +72,9 @@ flutter_launcher_icons:
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
 
-# Native launch splash: night-dojo dark, the in-app splash draws the 馬步 mark.
+# Native launch splash: ink dark, the in-app splash stamps the 馬步 seal.
 flutter_native_splash:
-  color: "#0F172A"
+  color: "#171310"
   android: true
   ios: false
 
@@ -86,23 +86,33 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  assets:
+    - assets/images/
+
   fonts:
-    - family: Barlow
+    # Display and the big numerals: a transitional serif with tabular figures.
+    - family: SourceSerif4
       fonts:
-        - asset: assets/fonts/Barlow-Regular.ttf
-        - asset: assets/fonts/Barlow-Medium.ttf
+        - asset: assets/fonts/SourceSerif4-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/SourceSerif4-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/SourceSerif4-Bold.ttf
+          weight: 700
+    # Interface, labels and body copy.
+    - family: NotoSans
+      fonts:
+        - asset: assets/fonts/NotoSans-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/NotoSans-Medium.ttf
           weight: 500
-        - asset: assets/fonts/Barlow-SemiBold.ttf
+        - asset: assets/fonts/NotoSans-SemiBold.ttf
           weight: 600
-    - family: BarlowCondensed
-      fonts:
-        - asset: assets/fonts/BarlowCondensed-SemiBold.ttf
-          weight: 600
-        - asset: assets/fonts/BarlowCondensed-Bold.ttf
+        - asset: assets/fonts/NotoSans-Bold.ttf
           weight: 700
     # Only the two glyphs 馬 and 步, cut from Noto Serif SC (SIL OFL) with
-    # fontTools so the app bundles 3.7 kB instead of a 25 MB CJK font. Neither
-    # Barlow family has CJK coverage, so without this 馬步 is drawn as tofu.
+    # fontTools so the app bundles 3.7 kB instead of a 25 MB CJK font. No Latin
+    # face has CJK coverage, so without this 馬步 is drawn as tofu.
     - family: MabuCJK
       fonts:
         - asset: assets/fonts/MabuCJK-Subset.ttf

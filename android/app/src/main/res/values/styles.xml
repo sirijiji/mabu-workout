@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Night Dojo: the app is dark-only, so both the light and dark launch
-         themes paint #0F172A — there is never a white flash before the
-         Flutter splash draws. -->
+    <!-- Lamplit Hall: the app is dark-only, so both the light and dark launch
+         themes paint the ink #171310 — there is never a white flash before
+         the Flutter splash draws. -->
     <style name="LaunchTheme" parent="@android:style/Theme.Black.NoTitleBar">
         <item name="android:windowBackground">@drawable/launch_background</item>
         <item name="android:statusBarColor">@color/mabu_bg</item>

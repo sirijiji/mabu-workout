@@ -69,6 +69,26 @@ class MabuWorkoutApp extends StatelessWidget {
     return MaterialApp(
       title: 'Mabu Workout',
       theme: MabuTheme.dark,
+      // One paper tooth over every surface: the ground reads as fibrous ink
+      // paper rather than flat charcoal, and no screen has to repeat it.
+      builder: (context, child) => Stack(
+        children: [
+          child ?? const SizedBox.shrink(),
+          const Positioned.fill(
+            child: IgnorePointer(
+              child: Opacity(
+                opacity: 0.5,
+                child: Image(
+                  image: AssetImage('assets/images/paper-grain.png'),
+                  repeat: ImageRepeat.repeat,
+                  fit: BoxFit.none,
+                  filterQuality: FilterQuality.none,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
       home: SplashScreen(
         repo: repo,
         onReady: ShellScreen(

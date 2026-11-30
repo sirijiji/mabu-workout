@@ -345,8 +345,7 @@ class _CountdownView extends StatelessWidget {
                             builder: (context, value, _) =>
                                 CircularProgressIndicator(
                                   value: value,
-                                  strokeWidth: 10,
-                                  strokeCap: StrokeCap.round,
+                                  strokeWidth: 8,
                                   backgroundColor: MabuTheme.surface,
                                   color: MabuTheme.primary,
                                 ),
@@ -461,7 +460,6 @@ class _RunningView extends StatelessWidget {
                       minimumSize: const Size(140, 52),
                       foregroundColor: MabuTheme.muted,
                       side: const BorderSide(color: MabuTheme.border),
-                      shape: const StadiumBorder(),
                     ),
                     child: const Text('Give up'),
                   ),
@@ -515,19 +513,6 @@ class _HoldingRing extends StatelessWidget {
         fit: StackFit.expand,
         alignment: Alignment.center,
         children: [
-          // Soft halo behind the ring.
-          DecoratedBox(
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: accent.withValues(alpha: 0.25),
-                  blurRadius: 64,
-                  spreadRadius: 4,
-                ),
-              ],
-            ),
-          ),
           // The ring is a labelled value, not an anonymous progress bar.
           Semantics(
             label: best > 0
@@ -537,8 +522,7 @@ class _HoldingRing extends StatelessWidget {
             child: ExcludeSemantics(
               child: CircularProgressIndicator(
                 value: value,
-                strokeWidth: 14,
-                strokeCap: StrokeCap.round,
+                strokeWidth: 8,
                 strokeAlign: CircularProgressIndicator.strokeAlignInside,
                 backgroundColor: MabuTheme.surface,
                 // Crossfade handled by the enclosing implicit animation, so
@@ -560,23 +544,33 @@ class _HoldingRing extends StatelessWidget {
                       key: const Key('main-readout'),
                       style: MabuTheme.displayMediumStyle,
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 12),
                     AnimatedOpacity(
                       opacity: isRecord ? 1 : 0,
                       duration: reduceMotion
                           ? Duration.zero
                           : const Duration(milliseconds: 300),
                       curve: Curves.easeOut,
-                      child: Text(
-                        'NEW RECORD',
-                        style: theme.textTheme.labelLarge?.copyWith(
-                          color: MabuTheme.success,
-                          letterSpacing: 3,
-                          fontWeight: FontWeight.w600,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          border: Border.all(color: MabuTheme.success),
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                        child: Text(
+                          'NEW RECORD',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: MabuTheme.success,
+                            letterSpacing: 2.4,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 8),
                     Text(
                       best > 0 ? 'Best ${formatDuration(best)}' : 'First hold',
                       style: theme.textTheme.bodySmall?.copyWith(

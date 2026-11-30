@@ -35,7 +35,7 @@ Used while standing in the stance, with the phone set down or held at a distance
 ## Brand Commitments
 
 - Name: Mabu Workout (馬步). Launcher label "Mabu Workout".
-- The user-directed "Night Dojo" visual identity replaced the initial Material-3 seeded look and is the incumbent system (recorded in `README.md` and `docs/superpowers/specs/2026-11-16-mabu-workout-design.md`).
+- The "Lamplit Hall" (燈下武館) identity is the current system: ink ground, warm paper type, one cinnabar seal, celadon for achievement, ruled rather than carded (recorded in `DESIGN.md` and `README.md`). It replaced the earlier "Night Dojo" look so the app reads as Chinese martial arts rather than a gym product.
 - Voice: terse English interface copy, no cheerleading.
 
 ## Evidence on Hand
@@ -55,4 +55,4 @@ Used while standing in the stance, with the phone set down or held at a distance
 
 ## Accessibility & Inclusion
 
-The approved spec requires body text at least 4.5:1 on the base background, with the ember accent reserved for large numerals and primary actions. No further product-specific accessibility standard has been confirmed.
+The approved spec requires body text at least 4.5:1 on the base background. Measured on the ink ground, paper is 15.4:1, muted 8.3:1, cinnabar 4.7:1 and celadon 8.9:1; ink on cinnabar is 4.7:1. No further product-specific accessibility standard has been confirmed.

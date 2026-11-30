@@ -1,22 +1,35 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Night Dojo design system: dark slate surfaces, ember accent, condensed
-/// athletic numerals (Barlow Condensed + Barlow).
+/// Lamplit Hall design system: an ink-dark training hall, warm paper text,
+/// one cinnabar seal, and celadon glaze for what is earned.
+///
+/// Display and numerals are Source Serif 4 (it carries tabular figures, so the
+/// live clock cannot shift). Interface text is Noto Sans. The 馬步 mark keeps
+/// its bundled Noto Serif SC subset.
 class MabuTheme {
   MabuTheme._();
 
-  static const bg = Color(0xFF0F172A);
-  static const surface = Color(0xFF1F2937);
-  static const border = Color(0xFF374151);
-  static const primary = Color(0xFFF97316);
-  static const emberDeep = Color(0xFFEA580C);
-  static const onPrimary = Color(0xFF0F172A);
-  static const success = Color(0xFF22C55E);
-  static const danger = Color(0xFFEF4444);
-  static const onDanger = Color(0xFFFFFFFF);
-  static const text = Color(0xFFF8FAFC);
-  static const muted = Color(0xFFCBD5E1);
-  static const navInk = Color(0xFF111C30);
+  // Ground and surfaces.
+  static const ink = Color(0xFF171310);
+  static const surface = Color(0xFF221C16);
+  static const border = Color(0xFF3A3127);
+  static const navInk = Color(0xFF12100C);
+
+  // Ink and paper.
+  static const text = Color(0xFFF2EADA);
+  static const muted = Color(0xFFB9AC97);
+
+  // One warm accent, one earned glaze.
+  static const cinnabar = Color(0xFFD65A3A);
+  static const celadon = Color(0xFF8FBF9F);
+  static const danger = Color(0xFFE5654A);
+  static const onDanger = ink;
+
+  // Aliases used by the Material scheme, tests and older call sites.
+  static const bg = ink;
+  static const primary = cinnabar;
+  static const success = celadon;
+  static const onPrimary = ink;
 
   /// Expanded windows centre their content instead of stretching a phone
   /// column across the whole rail-to-edge width: tab content at this cap, and
@@ -24,90 +37,171 @@ class MabuTheme {
   static const contentMaxWidth = 840.0;
   static const columnMaxWidth = 560.0;
 
-  /// Fallback for 馬步: neither Barlow family has CJK coverage, and Android
-  /// silently substitutes a system font at a different weight. Bundling the
-  /// two-glyph subset (see pubspec) keeps the mark on-brand and offline.
+  /// Fallback for 馬步: no Latin face has CJK coverage, and Android silently
+  /// substitutes a system font at a different weight. Bundling the two-glyph
+  /// subset (see pubspec) keeps the seal on-brand and offline.
   static const cjkFamily = 'MabuCJK';
   static const cjkFallback = <String>[cjkFamily];
 
-  // The DESIGN.md type scale, kept in one place. Screens reference these
-  // styles instead of hand-picking a fontSize per surface. Material roles
-  // (dialog titles, list body) keep their own sizes in [dark].
-  static const displayStyle = TextStyle(
-    fontFamily: 'BarlowCondensed',
-    fontSize: 96,
-    fontWeight: FontWeight.w700,
-    height: 1,
-    color: text,
-  );
+  static const serif = 'SourceSerif4';
+  static const sans = 'NotoSans';
 
-  static const displayMediumStyle = TextStyle(
-    fontFamily: 'BarlowCondensed',
-    fontSize: 76,
+  // The type scale, kept in one place. Screens reference these styles instead
+  // of hand-picking a fontSize per surface.
+  static const displayStyle = TextStyle(
+    fontFamily: serif,
+    fontSize: 96,
     fontWeight: FontWeight.w700,
     height: 1,
     color: text,
     fontFeatures: [FontFeature.tabularFigures()],
   );
 
-  static const headlineStyle = TextStyle(
-    fontFamily: 'BarlowCondensed',
-    fontSize: 28,
+  static const displayMediumStyle = TextStyle(
+    fontFamily: serif,
+    fontSize: 76,
     fontWeight: FontWeight.w600,
+    height: 1,
+    color: text,
+    fontFeatures: [FontFeature.tabularFigures()],
+  );
+
+  static const headlineStyle = TextStyle(
+    fontFamily: serif,
+    fontSize: 30,
+    fontWeight: FontWeight.w600,
+    height: 1.1,
     color: text,
   );
 
+  /// Stat values in the ledger band.
   static const titleStyle = TextStyle(
-    fontFamily: 'BarlowCondensed',
+    fontFamily: serif,
     fontSize: 26,
     fontWeight: FontWeight.w600,
-    color: primary,
+    height: 1.1,
+    color: cinnabar,
+  );
+
+  static const bodyLargeStyle = TextStyle(
+    fontFamily: sans,
+    fontSize: 16,
+    height: 1.45,
+    color: text,
+  );
+
+  static const bodyMediumStyle = TextStyle(
+    fontFamily: sans,
+    fontSize: 14,
+    height: 1.4,
+    color: muted,
+  );
+
+  /// Small uppercase labels: stat names, weekday initials, seal captions.
+  static const labelStyle = TextStyle(
+    fontFamily: sans,
+    fontSize: 11,
+    fontWeight: FontWeight.w500,
+    letterSpacing: 1.4,
+    color: muted,
   );
 
   static const actionStyle = TextStyle(
-    fontFamily: 'Barlow',
-    fontSize: 20,
-    fontWeight: FontWeight.w700,
-    letterSpacing: 1.2,
+    fontFamily: sans,
+    fontSize: 18,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 1.6,
+    color: onPrimary,
   );
 
   static const wordmarkStyle = TextStyle(
-    fontFamily: 'Barlow',
-    fontSize: 24,
-    letterSpacing: 1.2,
+    fontFamily: serif,
+    fontSize: 22,
+    letterSpacing: 2.4,
     color: text,
   );
 
-  /// Style for the 馬步 mark: condensed display type for the numerals, the
-  /// bundled CJK subset for the hanzi.
+  /// Style for the 馬步 seal: the bundled CJK subset inside the serif family
+  /// chain. The mark is decorative and does not follow the text scale.
   static const markStyle = TextStyle(
-    fontFamily: 'BarlowCondensed',
+    fontFamily: serif,
     fontFamilyFallback: cjkFallback,
-    fontSize: 72,
+    fontSize: 64,
     fontWeight: FontWeight.w700,
-    color: primary,
-  );
-
-  static const markSplashStyle = TextStyle(
-    fontFamily: 'BarlowCondensed',
-    fontFamilyFallback: cjkFallback,
-    fontSize: 96,
-    fontWeight: FontWeight.w700,
-    color: primary,
+    height: 1.05,
+    color: cinnabar,
   );
 
   static ThemeData get dark {
-    final base = ThemeData.dark().textTheme.apply(fontFamily: 'Barlow');
+    final base = ThemeData.dark().textTheme.apply(
+      fontFamily: sans,
+      bodyColor: text,
+      displayColor: text,
+    );
+    final textTheme = base.copyWith(
+      displayLarge: displayStyle,
+      displayMedium: displayMediumStyle,
+      headlineSmall: const TextStyle(
+        fontFamily: serif,
+        fontSize: 24,
+        fontWeight: FontWeight.w600,
+        color: text,
+      ),
+      titleLarge: const TextStyle(
+        fontFamily: serif,
+        fontSize: 22,
+        fontWeight: FontWeight.w600,
+        color: text,
+      ),
+      titleMedium: const TextStyle(
+        fontFamily: serif,
+        fontSize: 20,
+        fontWeight: FontWeight.w600,
+        color: text,
+      ),
+      titleSmall: const TextStyle(
+        fontFamily: sans,
+        fontSize: 14,
+        fontWeight: FontWeight.w600,
+        color: text,
+      ),
+      bodyLarge: bodyLargeStyle,
+      bodyMedium: bodyMediumStyle,
+      bodySmall: const TextStyle(
+        fontFamily: sans,
+        fontSize: 12,
+        height: 1.4,
+        color: muted,
+      ),
+      labelLarge: const TextStyle(
+        fontFamily: sans,
+        fontSize: 14,
+        fontWeight: FontWeight.w600,
+        letterSpacing: 1.0,
+        color: text,
+      ),
+      labelMedium: const TextStyle(
+        fontFamily: sans,
+        fontSize: 12,
+        fontWeight: FontWeight.w500,
+        letterSpacing: 0.4,
+        color: muted,
+      ),
+      labelSmall: labelStyle,
+    );
+
     return ThemeData(
+      useMaterial3: true,
       brightness: Brightness.dark,
-      scaffoldBackgroundColor: bg,
-      fontFamily: 'Barlow',
+      scaffoldBackgroundColor: ink,
+      fontFamily: sans,
+      splashFactory: InkRipple.splashFactory,
       colorScheme: const ColorScheme.dark(
-        primary: primary,
-        onPrimary: onPrimary,
-        secondary: success,
-        onSecondary: bg,
-        surface: bg,
+        primary: cinnabar,
+        onPrimary: ink,
+        secondary: celadon,
+        onSecondary: ink,
+        surface: ink,
         onSurface: text,
         onSurfaceVariant: muted,
         outline: border,
@@ -116,68 +210,64 @@ class MabuTheme {
         onError: onDanger,
         surfaceContainerHighest: surface,
       ),
-      textTheme: base.copyWith(
-        displayLarge: base.displayLarge?.copyWith(
-          fontFamily: 'BarlowCondensed',
-          fontWeight: FontWeight.w700,
-        ),
-        displayMedium: base.displayMedium?.copyWith(
-          fontFamily: 'BarlowCondensed',
-          fontWeight: FontWeight.w700,
-        ),
-        headlineSmall: base.headlineSmall?.copyWith(
-          fontFamily: 'BarlowCondensed',
-          fontWeight: FontWeight.w600,
-        ),
-        titleLarge: base.titleLarge?.copyWith(
-          fontFamily: 'BarlowCondensed',
-          fontWeight: FontWeight.w600,
-        ),
-        titleSmall: base.titleSmall?.copyWith(fontWeight: FontWeight.w600),
-      ),
+      textTheme: textTheme,
+      iconTheme: const IconThemeData(color: muted),
       cardTheme: CardThemeData(
         color: surface,
         elevation: 0,
+        shadowColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(4),
           side: const BorderSide(color: border),
         ),
       ),
       appBarTheme: const AppBarTheme(
-        backgroundColor: bg,
+        backgroundColor: ink,
         foregroundColor: text,
         elevation: 0,
       ),
+      listTileTheme: ListTileThemeData(
+        textColor: text,
+        iconColor: muted,
+        subtitleTextStyle: bodyMediumStyle,
+      ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: navInk,
-        indicatorColor: primary.withValues(alpha: 0.18),
-        labelTextStyle: const WidgetStatePropertyAll(
-          TextStyle(
-            fontFamily: 'Barlow',
+        elevation: 0,
+        shadowColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        // No pill: the selected icon and label carry the state on their own.
+        indicatorColor: Colors.transparent,
+        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return TextStyle(
+            fontFamily: sans,
             fontSize: 12,
             fontWeight: FontWeight.w500,
-          ),
-        ),
-        iconTheme: WidgetStateProperty.resolveWith(
-          (states) => IconThemeData(
-            color: states.contains(WidgetState.selected) ? primary : muted,
-            size: 24,
-          ),
-        ),
+            color: selected ? text : muted,
+          );
+        }),
+        iconTheme: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return IconThemeData(color: selected ? cinnabar : muted, size: 24);
+        }),
       ),
       navigationRailTheme: NavigationRailThemeData(
         backgroundColor: navInk,
-        indicatorColor: primary.withValues(alpha: 0.18),
-        selectedIconTheme: const IconThemeData(color: primary, size: 24),
+        elevation: 0,
+        indicatorColor: Colors.transparent,
+        selectedIconTheme: const IconThemeData(color: cinnabar, size: 24),
         unselectedIconTheme: const IconThemeData(color: muted, size: 24),
         selectedLabelTextStyle: const TextStyle(
-          fontFamily: 'Barlow',
+          fontFamily: sans,
           fontSize: 12,
           fontWeight: FontWeight.w500,
           color: text,
         ),
         unselectedLabelTextStyle: const TextStyle(
-          fontFamily: 'Barlow',
+          fontFamily: sans,
           fontSize: 12,
           fontWeight: FontWeight.w500,
           color: muted,
@@ -185,28 +275,93 @@ class MabuTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: primary,
-          foregroundColor: onPrimary,
-          shape: const StadiumBorder(),
+          backgroundColor: cinnabar,
+          foregroundColor: ink,
+          disabledBackgroundColor: surface,
+          disabledForegroundColor: muted,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
           textStyle: const TextStyle(
-            fontFamily: 'Barlow',
-            fontWeight: FontWeight.w700,
-            letterSpacing: 0.6,
+            fontFamily: sans,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0.8,
           ),
         ),
       ),
-      // Flat at rest: DESIGN.md's Light Is Earned Rule. Material defaults to
-      // elevation 6 here, which would put shadows on both surfaces.
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: text,
+          side: const BorderSide(color: border),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          textStyle: const TextStyle(
+            fontFamily: sans,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0.8,
+          ),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: cinnabar,
+          textStyle: const TextStyle(
+            fontFamily: sans,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0.4,
+          ),
+        ),
+      ),
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(foregroundColor: muted),
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.disabled)) {
+            return muted.withValues(alpha: 0.5);
+          }
+          return states.contains(WidgetState.selected) ? ink : muted;
+        }),
+        trackColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.disabled)) return surface;
+          return states.contains(WidgetState.selected) ? cinnabar : surface;
+        }),
+        trackOutlineColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected) ? cinnabar : border,
+        ),
+      ),
+      timePickerTheme: const TimePickerThemeData(
+        dialBackgroundColor: ink,
+        dialHandColor: cinnabar,
+        dialTextColor: text,
+        hourMinuteColor: ink,
+        hourMinuteTextColor: text,
+        dayPeriodColor: ink,
+        dayPeriodTextColor: text,
+        entryModeIconColor: muted,
+      ),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(
+        color: cinnabar,
+        circularTrackColor: surface,
+        linearTrackColor: surface,
+      ),
+      // Flat at rest: no elevation on dialogs or snackbars.
       dialogTheme: const DialogThemeData(
         backgroundColor: surface,
         elevation: 0,
         shadowColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(4)),
+        ),
       ),
-      dividerTheme: const DividerThemeData(color: border, thickness: 1),
-      snackBarTheme: const SnackBarThemeData(
+      dividerTheme: const DividerThemeData(
+        color: border,
+        thickness: 1,
+        space: 1,
+      ),
+      snackBarTheme: SnackBarThemeData(
         backgroundColor: surface,
         elevation: 0,
-        contentTextStyle: TextStyle(color: text),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+        contentTextStyle: bodyMediumStyle.copyWith(color: text),
       ),
     );
   }

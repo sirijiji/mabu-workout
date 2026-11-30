@@ -5,6 +5,7 @@ import '../services/settings_controller.dart';
 import '../services/wakelock_service.dart';
 import 'history_screen.dart';
 import 'settings_screen.dart';
+import 'theme.dart';
 import 'train_screen.dart';
 
 /// Bottom-navigation shell: Train / History / Settings over an IndexedStack,
@@ -34,14 +35,14 @@ class _ShellScreenState extends State<ShellScreen> {
   int _index = 0;
 
   static const _destinations = [
-    NavigationDestination(icon: Icon(Icons.self_improvement), label: 'Train'),
+    NavigationDestination(icon: Icon(Icons.accessibility_new), label: 'Train'),
     NavigationDestination(icon: Icon(Icons.history), label: 'History'),
     NavigationDestination(icon: Icon(Icons.settings), label: 'Settings'),
   ];
 
   static const _railDestinations = [
     NavigationRailDestination(
-      icon: Icon(Icons.self_improvement),
+      icon: Icon(Icons.accessibility_new),
       label: Text('Train'),
     ),
     NavigationRailDestination(
@@ -76,10 +77,16 @@ class _ShellScreenState extends State<ShellScreen> {
         if (constraints.maxWidth < 600) {
           return Scaffold(
             body: body,
-            bottomNavigationBar: NavigationBar(
-              selectedIndex: _index,
-              onDestinationSelected: (i) => setState(() => _index = i),
-              destinations: _destinations,
+            // The bar meets the page on a hairline, not a shadow.
+            bottomNavigationBar: DecoratedBox(
+              decoration: const BoxDecoration(
+                border: Border(top: BorderSide(color: MabuTheme.border)),
+              ),
+              child: NavigationBar(
+                selectedIndex: _index,
+                onDestinationSelected: (i) => setState(() => _index = i),
+                destinations: _destinations,
+              ),
             ),
           );
         }

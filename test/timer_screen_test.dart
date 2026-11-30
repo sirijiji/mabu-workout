@@ -22,7 +22,8 @@ Finder mainReadout({String? text}) => find.byWidgetPredicate(
 CircularProgressIndicator ring(WidgetTester tester) => tester
     .widget<CircularProgressIndicator>(find.byType(CircularProgressIndicator));
 
-const _green = Color(0xFF22C55E);
+/// Celadon, the earned-record glaze.
+const _green = MabuTheme.success;
 
 /// The ring colour settles on the target once the transition completes.
 Matcher ringColour(Color colour) =>

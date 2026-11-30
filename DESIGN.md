@@ -1,59 +1,72 @@
 ---
 name: Mabu Workout
-description: A dark, ember-lit dojo for one exercise, hold your horse stance.
+description: A lamplit Chinese training hall for one exercise, hold your horse stance.
 colors:
-  ember: "#F97316"
-  ember-deep: "#EA580C"
-  night-slate: "#0F172A"
-  charcoal-stone: "#1F2937"
-  graphite: "#374151"
-  midnight-ink: "#111C30"
-  bone: "#F8FAFC"
-  ash: "#CBD5E1"
-  jade: "#22C55E"
-  signal-red: "#EF4444"
+  ink: "#171310"
+  surface: "#221C16"
+  hairline: "#3A3127"
+  nav-ink: "#12100C"
+  paper: "#F2EADA"
+  muted: "#B9AC97"
+  cinnabar: "#D65A3A"
+  celadon: "#8FBF9F"
+  error: "#E5654A"
 typography:
   display:
-    fontFamily: "Barlow Condensed"
+    fontFamily: "Source Serif 4"
     fontSize: "96px"
     fontWeight: 700
     lineHeight: 1
+    fontFeature: "tnum"
   display-medium:
-    fontFamily: "Barlow Condensed"
+    fontFamily: "Source Serif 4"
     fontSize: "76px"
-    fontWeight: 700
+    fontWeight: 600
     lineHeight: 1
     fontFeature: "tnum"
   headline:
-    fontFamily: "Barlow Condensed"
-    fontSize: "28px"
+    fontFamily: "Source Serif 4"
+    fontSize: "30px"
     fontWeight: 600
+    lineHeight: 1.1
   title:
-    fontFamily: "Barlow Condensed"
+    fontFamily: "Source Serif 4"
     fontSize: "26px"
     fontWeight: 600
-  body:
-    fontFamily: "Barlow"
+    lineHeight: 1.1
+  body-large:
+    fontFamily: "Noto Sans"
     fontSize: "16px"
     fontWeight: 400
+    lineHeight: 1.45
+  body-medium:
+    fontFamily: "Noto Sans"
+    fontSize: "14px"
+    fontWeight: 400
+    lineHeight: 1.4
   label:
-    fontFamily: "Barlow"
-    fontSize: "12px"
+    fontFamily: "Noto Sans"
+    fontSize: "11px"
     fontWeight: 500
-    letterSpacing: "1.1px"
+    letterSpacing: "1.4px"
   action:
-    fontFamily: "Barlow"
-    fontSize: "20px"
-    fontWeight: 700
-    letterSpacing: "1.2px"
+    fontFamily: "Noto Sans"
+    fontSize: "18px"
+    fontWeight: 600
+    letterSpacing: "1.6px"
+  wordmark:
+    fontFamily: "Source Serif 4"
+    fontSize: "22px"
+    fontWeight: 400
+    letterSpacing: "2.4px"
   mark:
-    fontFamily: "Barlow Condensed, MabuCJK"
-    fontSize: "72px"
+    fontFamily: "Source Serif 4, MabuCJK"
+    fontSize: "64px"
     fontWeight: 700
 rounded:
-  sm: "4px"
-  card: "18px"
-  pill: "32px"
+  hairline: "2px"
+  control: "8px"
+  surface: "4px"
 spacing:
   xs: "8px"
   sm: "12px"
@@ -62,191 +75,300 @@ spacing:
   xl: "32px"
   xxl: "48px"
 components:
-  button-primary:
-    backgroundColor: "{colors.ember}"
-    textColor: "{colors.night-slate}"
+  action-primary:
+    backgroundColor: "{colors.cinnabar}"
+    textColor: "{colors.ink}"
     typography: "{typography.action}"
-    rounded: "{rounded.pill}"
+    rounded: "{rounded.control}"
     height: "64px"
-  button-outline:
+  action-outline:
     backgroundColor: "transparent"
-    textColor: "{colors.ash}"
-    rounded: "{rounded.pill}"
+    textColor: "{colors.muted}"
+    borderColor: "{colors.hairline}"
+    rounded: "{rounded.control}"
     height: "52px"
-  card:
-    backgroundColor: "{colors.charcoal-stone}"
-    rounded: "{rounded.card}"
-    padding: "16px"
-  stat-value:
-    textColor: "{colors.ember}"
-    typography: "{typography.title}"
-  navigation-bar:
-    backgroundColor: "{colors.midnight-ink}"
-    textColor: "{colors.ash}"
+  ledger-band:
+    backgroundColor: "transparent"
+    borderColor: "{colors.hairline}"
+    valueColor: "{colors.cinnabar}"
+    labelColor: "{colors.muted}"
+  seal-mark:
+    borderColor: "{colors.cinnabar}"
+    glyphColor: "{colors.cinnabar}"
+    borderWidth: "clamp(1.5px, size x 0.014, 3px)"
+  navigation:
+    backgroundColor: "{colors.nav-ink}"
+    selectedIcon: "{colors.cinnabar}"
+    selectedLabel: "{colors.paper}"
+    inactive: "{colors.muted}"
 ---
 
 # Design System: Mabu Workout
 
 ## Overview
 
-**Creative North Star: "The Ember Hall"**
+**Creative North Star: "The Lamplit Hall" (燈下武館)**
 
-The app is a training hall at night: dark slate ground, flat stone surfaces, one ember light doing all the work. Nothing in the room asks for attention except the number being held, and the light behind the primary action. The palette is nocturnal and low-chroma everywhere except the accent, so the ember reads as the only source of heat in the space. The implementation calls this palette Night Dojo in `README.md` and `lib/ui/theme.dart`; The Ember Hall is the system's creative framing.
+The app is a Chinese training hall after dark, bound and printed as a martial
+manual. The ground is ink, the text is warm paper, one cinnabar seal marks what
+matters, and celadon glaze marks what has been earned. Nothing is glossy. There
+are no cards, no pills, no gradients and no glow: the page is ruled with
+hairlines, the numbers are set in a serif, and the only filled warm surface is
+the action you came to press.
 
-The mood is quiet, disciplined and warm-lit, never competitive or loud. Big condensed numerals carry the practice; Barlow carries the interface around it. Cards are flat slabs with hairline edges, so depth is not a hierarchy tool. Glow belongs to the accent alone and marks the two moments that matter: starting a hold, and passing your best. Records are noticed without being announced, the interface waits, and the practice stays the subject.
+The world is explicitly Chinese martial arts, not a gym and not a Japanese
+dojo. The internal framing is 武館, the training hall. Dragon, gold and
+calligraphy-brush ornament are refused; the identity is carried by ink, paper,
+the 馬步 seal and restrained type.
+
+Used in an evening practice, standing in the stance with the phone set down or
+held at a distance. The interface therefore speaks in large serif numerals and
+few words, and it never fidgets.
 
 **Key Characteristics:**
-- Dark only. No light scheme exists, and none should be added without a redesign.
-- One chromatic accent, ember, on primary actions, the 馬步 mark, stat values and the live ring.
-- Jade is reserved for earned achievement; signal red is reserved for errors.
-- Flat cards with 1 px graphite hairlines; no card shadows or tonal elevation steps.
-- Glow only from the ember CTA, the record ring and the splash mark.
-- Condensed display numerals with tabular figures on the running clock.
-- One-shot transitions only, 200 to 400 ms.
+
+- Dark only. One ink scheme, no light theme.
+- Cinnabar is the only warm colour and the only seal.
+- Celadon is earned: streak, record, saved.
+- Stamped, not glowed: no shadows, no gradients, no bloom.
+- Ruled, not carded: 1 px hairlines and ledger bands.
+- Paper, not white: text is #F2EADA, never #FFFFFF.
+- Source Serif 4 measures; Noto Sans speaks.
+- One paper tooth over every surface, from a tiled texture.
 
 ## Colors
 
-A nocturnal neutral field with a single ember accent, a jade achievement colour and an unused signal red.
+A single ink ground, warm paper text, one cinnabar accent and one celadon
+glaze. Contrast is measured against the ink ground: paper 15.4:1, muted 8.3:1,
+cinnabar 4.7:1, celadon 8.9:1, and ink on cinnabar 4.7:1.
 
 ### Primary
 
-- **Ember** (#F97316): the primary action, the live timer ring, the active navigation icon, stat values and the 馬步 mark. It is the only warm colour in the product.
-- **Ember Deep** (#EA580C): the second stop of the CTA gradient. It never appears on its own.
+- **Cinnabar** (#D65A3A): the seal frame, the 馬步 characters, stat values, the
+  live ring, the record-free state, the active navigation icon, and the one
+  filled action per screen. It is the only warm colour in the product.
 
 ### Secondary
 
-- **Jade** (#22C55E): streak value, record ring, NEW RECORD label and the saved check. Achievement only, never general emphasis.
+- **Celadon** (#8FBF9F): a live streak, the record ring, the NEW RECORD stamp,
+  and the saved check. Achievement only.
 
 ### Tertiary
 
-- **Signal Red** (#EF4444): declared as the theme error colour. No visible component currently uses it; destructive confirmations use the ember primary button instead.
+- **Error** (#E5654A): the theme error colour, with ink text. Reserved for
+  failures; destructive confirmations continue to use the cinnabar action.
 
 ### Neutral
 
-- **Night Slate** (#0F172A): screen background, native launch background, status and navigation bars, and the label colour on ember.
-- **Charcoal Stone** (#1F2937): cards, dialogs, snackbars and the timer ring track.
-- **Graphite** (#374151): 1 px card borders, dividers, the outlined button border and the zero-day bar stub.
-- **Midnight Ink** (#111C30): the bottom navigation bar, one step darker than the stone cards.
-- **Bone** (#F8FAFC): primary text and the large numerals.
-- **Ash** (#CBD5E1): secondary text, stat labels, inactive navigation icons, empty-state copy.
+- **Ink** (#171310): screen background and native launch ground.
+- **Surface** (#221C16): dialogs, snackbars and the ring track. Never a card.
+- **Hairline** (#3A3127): 1 px rules, borders and dividers.
+- **Nav Ink** (#12100C): the navigation surfaces, one step deeper than the page.
+- **Paper** (#F2EADA): primary text and the live numerals.
+- **Muted** (#B9AC97): secondary copy, labels, inactive navigation, empty states.
 
 ### Named Rules
 
-**The One Ember Rule.** Ember is the only chromatic accent allowed to carry decoration. One primary action or one live ring per screen; never a background wash. The navigation indicator may tint it at 18% opacity, and that is the ceiling.
+**The One Seal Rule.** Cinnabar may fill exactly one surface per screen, and
+that surface is an action: START HOLD, or Save in a dialog. Seal outlines,
+glyphs, tally strokes and text do not count as fills, but no second filled
+cinnabar block is allowed.
 
-**The Earned Green Rule.** Jade appears only where the user has earned something: a streak, a new record, a saved hold. It is never used for ordinary emphasis or success-neutral decoration.
+**The Earned Celadon Rule.** Celadon appears only where the user has earned
+something: a streak, a passed best, a saved hold. It is never ordinary emphasis.
+
+**The Paper Not White Rule.** Text uses paper or muted. Pure white is not part
+of the palette.
 
 ## Typography
 
-**Display Font:** Barlow Condensed (with MabuCJK for the two hanzi, then the platform sans)
-**Body Font:** Barlow (with the platform sans)
+**Display Font:** Source Serif 4 (400, 600, 700; tabular figures verified)
+**Body Font:** Noto Sans (400, 500, 600, 700)
+**Hanzi:** MabuCJK, a two-glyph subset of Noto Serif SC (OFL) for 馬步
 
-**Character:** Condensed athletic numerals against a calm grotesque. Barlow Condensed is narrow and upright, built for a number read at arm's length on a floor; Barlow is plain and quiet, the opposite of commentary. The 馬步 pair is drawn from a serif cut of Noto Serif SC because a serif holds the brush-made characters, and only those two glyphs ship.
+**Character:** A transitional serif with bookish authority, against a quiet
+humanist sans. The serif measures the hold and names the page; the sans explains
+and labels. All static instances carry `tnum`, so the live clock and the ledger
+figures cannot shift as digits change. The 馬步 glyphs come from a serif cut
+because the seal is a stamp, not a UI icon.
 
 ### Hierarchy
 
-- **Display** (700, 96, line-height 1): the countdown number and the splash mark. One per screen.
-- **Display Medium** (700, 76, line-height 1, tabular figures): the running hold readout. Tabular figures keep a live clock from shifting as digits change.
-- **Headline** (600, 28): "Get into your 馬步", the only instructional line.
-- **Title** (600, 26): stat-card values in their condensed cut, and 14 px bold list titles in the body font.
-- **Body** (400, 16): supporting copy, the Train subtitle, empty-state messages.
-- **Label** (500, 12, 1.1 tracking): stat labels in uppercase, navigation labels in sentence case.
-- **Action** (700, 20, 1.2 tracking, uppercase): the START HOLD label only.
-- **Mark** (700, 72 on Train / 96 on splash): the 馬步 characters, Barlow Condensed with MabuCJK fallback.
+- **Display** (Source Serif 4, 700, 96): the countdown number.
+- **Display Medium** (Source Serif 4, 600, 76, tabular): the running hold.
+- **Headline** (Source Serif 4, 600, 30): History, Settings, and the countdown
+  instruction.
+- **Title** (Source Serif 4, 600, 26): ledger stat values, in cinnabar or
+  celadon.
+- **Body Large** (Noto Sans, 400, 16): supporting copy and the Train subtitle.
+- **Body Medium** (Noto Sans, 400, 14): subtitles and dialog questions.
+- **Label** (Noto Sans, 500, 11, 1.4 tracking, uppercase): stat labels, weekday
+  initials, the NEW RECORD stamp.
+- **Action** (Noto Sans, 600, 18, 1.6 tracking, uppercase): START HOLD only.
+- **Wordmark** (Source Serif 4, 400, 22, 2.4 tracking): the splash title.
 
 ### Named Rules
 
-**The Read Versus Measure Rule.** Barlow Condensed measures and headlines; Barlow is read. No paragraph, subtitle or navigation label is ever set in the condensed face.
+**The Serif Measures Rule.** Durations, stat values, day headings and hold rows
+are set in Source Serif 4. Buttons, labels, paragraphs and navigation are set in
+Noto Sans. No paragraph is set in the serif.
 
-**The Hanzi Fallback Rule.** Every string that contains 馬步 sets `fontFamilyFallback: ['MabuCJK']`. The system must never substitute a CJK font, and tofu is a failure.
+**The Hanzi Fallback Rule.** Every style that draws 馬步 sets
+`fontFamilyFallback: ['MabuCJK']`. Tofu is a failure.
 
-**The Tabular Clock Rule.** Only the running hold readout uses tabular figures. Static durations may keep proportional figures.
+**The Tabular Clock Rule.** The running hold, the saved duration in a dialog
+and the reminder time use tabular figures.
 
 ## Layout
 
-Single-column, phone-first, vertically centred. Train is a centred Column with 24 px padding: the 馬步 mark, a subtitle, a three-card stat row with 12 px gaps, a 48 px gap, then a full-width 64 px CTA. Timer is centred on one ring, 220 px during the countdown and 280 px while running, with a 48 px gap before two 52 px action pills. History opens with a 28 px History heading, then a top chart padded 16 px, a 1 px divider, and a virtualised day list; the seven bar slots divide the width equally, and each hold carries a visible delete action beside the long-press. Settings opens with the same heading and continues as a plain Material list.
+Single column, phone first, vertically centred. Train is a centred column with
+24 px padding: a 148 px seal, a sans subtitle, a ruled three-column ledger band,
+a 48 px gap, then a full-width 64 px action. Timer centres one ring, 220 px in
+the countdown and up to 280 px while running, with actions below. History opens
+with a serif heading and a 28 x 2 px cinnabar rule, then the week chart on a
+ruled baseline, then a virtualised list of day headings and holds. Settings
+opens with the same heading and rule, then a ruled reminder row and time row.
 
-The spacing rhythm is 8, 12, 16, 24, 32, 48. Padding is generous because the phone sits at a distance during a hold. At 600 dp and above the bottom bar becomes a navigation rail with the same midnight ink surface. Train caps its column at 560 px; History and Settings cap their content at 840 px and the week chart at 560 px, so a tablet reads rather than stretches. Train and the countdown scroll when a short window or a large font scale would clip them; below 560 dp the practice scrolls above a pinned START HOLD, so the primary action never leaves the first paint. The running timer instead shrinks its ring to whatever the actions leave, so Done is always on screen.
+The spacing rhythm is 8, 12, 16, 24, 32, 48. Padding is generous because the
+phone sits at a distance during a hold. From 600 dp the bottom bar becomes a
+navigation rail. Train caps its column at 560 px; History and Settings cap
+content at 840 px and the week chart at 560 px. On a short window (under 560 px
+tall) the practice scrolls above a pinned START HOLD. Above a 1.3 text scale in
+that short window the seal yields, so the ledger and the action both survive.
 
 ### Named Rules
 
-**The Centred Practice Rule.** The primary screen centres one column and one number. Nothing competes horizontally with the hold.
+**The Ruled Page Rule.** Structure comes from 1 px hairlines: ledger band rules,
+day-heading rules, the navigation hairline and the week chart baseline. Cards
+with fills are not used for structure.
 
 ## Elevation & Depth
 
-Flat surfaces with an accent glow. Cards, dialogs, snackbars and the navigation bar sit at elevation 0 and separate from the background by tone and a 1 px graphite hairline, not by shadow. Depth is carried by three glows, all emitted by the accent: the CTA's ember shadow, the running ring's halo, and the splash mark's bloom. There are no ambient card shadows and no tonal elevation ramp.
+There is no elevation. Every surface sits flat on the ink page and separates by
+hairline and tone alone. Dialogs and snackbars use the surface tone with a
+1 px radius 4 outline and no shadow. Nothing glows: the previous ember CTA
+shadow, ring halo and splash bloom are removed. Depth is a printed-page idea,
+not a lighting idea.
 
 ### Named Rules
 
-**The Light Is Earned Rule.** A glow appears only on the primary CTA, the record ring and the splash mark. No other surface casts a shadow at rest.
-
-**The Hairline Rule.** Every surface boundary is a 1 px graphite line. Never replace it with a shadow or a lighter surface fill.
+**The Stamped Not Glowed Rule.** No `BoxShadow`, no blur, no gradient. If an
+element needs to stand out, it gets a rule, a stamp frame or a colour.
 
 ## Shapes
 
-Cards use an 18 px radius with a 1 px border. Primary and secondary actions are stadium pills; the Train CTA is a 32 px radius on a 64 px height, effectively a pill. The timer and countdown are full circles with round stroke caps. Week bars are rectangles with 4 px top corners and a 2 px stub for a zero day. There is no sharp-corner card and no clipped image vocabulary. The silhouette is soft, rounded and continuous, with hairlines doing the edge work.
+The vocabulary is printed and cut, not soft. The seal is a square outline with
+a border between 1.5 and 3 px. Buttons are 8 px rectangles. Dialogs and
+snackbars are 4 px. The record stamp is a 2 px radius outlined rectangle. Week
+bars are 18 px-wide tally strokes with 2 px top corners on a 1 px baseline.
+Navigation has no pill and no stadium shape. Circles exist only in the timer
+ring and the switch knob.
 
 ## Components
 
 ### Buttons
 
-- **Shape:** stadium, 32 px radius at 64 px height on the CTA, 52 px minimum height inside the timer.
-- **Primary:** ember to ember-deep linear gradient, top-left to bottom-right, bone-free label in Night Slate, 20 px Barlow bold at 1.2 tracking, uppercase START HOLD. Box glow ember at 35% alpha, 28 px blur, 10 px downward offset. The Flutter button itself is transparent so the gradient shows through.
-- **Secondary:** outlined stadium, 1 px graphite border, ash label, 140 x 52 minimum. Used for Give up.
-- **Text:** plain ember-free text button, used for Cancel during the countdown.
-- **Dialog primary:** the same filled ember pill, used for Save and Delete. The destructive dialog does not use signal red.
+- **Shape:** 8 px radius. The Train action is 64 px tall and full width; timer
+  actions are 52 px tall with a 140 px minimum.
+- **Primary:** solid cinnabar, ink label, Noto Sans 18 w600, 1.6 tracking,
+  uppercase. Press scales the whole surface to 0.98 over 120 ms, or not at all
+  when animations are disabled.
+- **Secondary:** transparent with a 1 px hairline border and muted label.
+- **Text:** cinnabar label, no fill, no border.
+- **Dialog primary:** the same filled cinnabar rectangle, used for Save and
+  Delete.
 
-### Cards / Containers
+### Seal Mark (signature)
 
-- **Corner Style:** 18 px.
-- **Background:** charcoal stone.
-- **Shadow Strategy:** none at rest; see Elevation & Depth.
-- **Border:** 1 px graphite.
-- **Internal Padding:** 16 px vertical, 8 px horizontal in stat cards.
-- **Stat card:** value 26 px condensed in ember, or jade for a live streak; label uppercase 12 px Barlow 500, ash, 1.1 tracking, 4 px below the value. Three equal cards per row.
+A square cinnabar frame, 7 percent inner padding, with 馬 above 步. The two
+characters live in one `Text('馬步')` forced to wrap by a narrow box, so the mark
+has one semantic-free string and only MabuCJK draws it. It uses
+`TextScaler.noScaling` and is excluded from semantics. Sizes: 148 on Train,
+176 on the splash, 84 muted in the empty history.
 
-### Inputs / Fields
+### Ledger Band
 
-No text inputs exist. The only input is the Material 24-hour time picker, forced to 24-hour regardless of the phone setting. Its dialog inherits the charcoal surface and the default Material shape.
+Three equal columns between a top and bottom hairline, separated by 1 px
+vertical rules 42 px tall. Value first (serif 26, cinnabar; celadon for a live
+streak), then the uppercase label 4 px below. No card fills, no gaps wider than
+the rules. A large text scale shrinks the value inside its column rather than
+overflowing it.
 
 ### Navigation
 
-Material 3 navigation bar, midnight ink surface, three destinations: Train, History, Settings. Active icon ember, inactive ash, 24 px. The active indicator is a pill of ember at 18% alpha; labels are 12 px Barlow 500. The bar sits inside an IndexedStack shell so tab state survives switching. From 600 dp the same three destinations move to a NavigationRail with labels always visible; the breakpoint follows the window, so multi-window and folded states keep the bar.
+Material 3 bar on nav ink with a 1 px top hairline, three destinations: Train,
+History, Settings. No indicator pill. The selected icon is cinnabar and its
+label paper; inactive icons and labels are muted. Twenty-four px icons, 12 px
+labels. From 600 dp the same destinations move to a rail. The shell is an
+IndexedStack, so tab state survives switching.
 
 ### Timer Ring (signature)
 
-The countdown ring is 220 px with a 10 px ember stroke on a charcoal track, draining from full to empty over the 5 second countdown with a 400 ms ease-out tween; the number inside is 96 px display. The running ring is 280 px with a 14 px stroke, round caps, inside alignment, filling against the personal best (or against 60 seconds before any best exists). Both are upper bounds: the ring takes the smaller of its cap and the window, and the readout scales down inside it rather than overflowing. When Android's Remove animations setting is on, these tweens and the record fade collapse to a single frame. It is ember until the hold passes the best strictly, then jade, with a jade halo at 25% alpha and 64 px blur plus a NEW RECORD label at 3 px tracking fading in over 300 ms. The running readout is 76 px tabular display medium. Best or First hold sits below in ash 12 px.
+The countdown ring is 220 px with an 8 px cinnabar stroke on the surface track,
+draining over the 5 second countdown with a 400 ms ease-out tween. The running
+ring is 280 px with an 8 px inside-aligned stroke, filling against the personal
+best (or against 60 seconds before any best exists). Both are upper bounds: the
+ring takes the smaller of its cap and the window, and the readout scales down
+inside it. The readout is 76 px tabular serif. Best or First hold sits below in
+12 px muted. Past the best, the ring turns celadon and a NEW RECORD stamp (1 px
+celadon outline, 2 px radius, uppercase 11 px, 2.4 tracking) fades in over
+300 ms. Under reduced motion the tweens collapse to a single frame.
 
 ### Week Bars (signature)
 
-Seven equal slots, 48 px maximum bar height, seconds as the unit so a 40 second day is visible. Bars are ember with 4 px top corners and 4 px horizontal margins; a zero day is a 2 px graphite stub. A 6 px gap separates the bar track from a one-letter weekday initial in the default small label style. The chart stays visible even when history is empty; only the grouped list below gives way to the empty state.
+Seven equal slots on a 48 px track, seconds as the unit, so a 40 second day is
+visible. A day with holds is an 18 px-wide cinnabar tally stroke with 2 px top
+corners; a zero day is a 2 px hairline stub. A continuous 1 px baseline runs
+under every slot. A one-letter weekday initial in the label style sits 8 px
+below. The chart stays visible when history is empty.
 
-### Confirmation Dialogs
+### History Rows
 
-Flat charcoal stone surface, no elevation treatment, title in the app text theme, a short question as content. Actions are right-aligned: a neutral text button for Cancel or Discard, a filled ember pill for the confirming action. Saving a hold freezes the duration before the dialog opens, so the number in the question is the number that gets saved.
+A day heading is serif 16 w600 in paper over a bottom hairline, reading
+`2026-11-27 - 4:30`. A hold row is a 3 x 20 px cinnabar tally stroke followed by
+the duration in serif 18 tabular, with a visible delete icon in muted. Long
+press also deletes, after the same confirmation.
+
+### Settings
+
+Ruled rows, not cards: a top and bottom hairline around the reminder switch,
+with the cinnabar switch track; the time row shows a serif 20 tabular time in
+paper and opens the forced 24-hour Material picker on ink with a cinnabar hand.
 
 ### Splash
 
-Night Slate full screen, the 馬步 mark at 96 px in ember with a 40 px ember bloom at 45% alpha, then "Mabu Workout" in 24 px bone at 1.2 tracking. It holds for at least 700 ms while the database opens; the native launch frame already covers the engine start. If the database cannot open, the mark stays and a live-region message with a Retry button replaces the tagline. The native launch frame and the Android 12 splash use the same Night Slate background, so there is no visible seam.
+Ink full screen, a 176 px seal pressed in over 420 ms (scale 1.04 to 1.0, fade
+in), then "Mabu Workout" in serif 22 with 2.4 tracking. It holds for at least
+700 ms while the database opens. If the database cannot open, a live-region
+message and Retry replace nothing: the seal stays. The native launch frame and
+the Android 12 splash use the same ink #171310, so there is no visible seam.
+
+### Native Assets
+
+The launcher icon is a filled cinnabar seal square with 馬 in paper on ink. The
+adaptive foreground keeps the seal inside the 66 dp safe circle; the monochrome
+layer is the 馬 silhouette for Android 13 themed icons. The notification small
+icon is a white 馬 alpha mask at every drawable density.
 
 ## Do's and Don'ts
 
 ### Do:
 
-- **Do** keep the app dark-only; the incumbent uses a single dark `ThemeData`, with no light theme and no `darkTheme` switch.
-- **Do** use ember on exactly one primary action or one live ring per screen.
-- **Do** keep cards at elevation 0 with a 1 px graphite border and an 18 px radius.
-- **Do** set `fontFamilyFallback: ['MabuCJK']` on every string containing 馬步.
-- **Do** use tabular figures on the running hold readout.
-- **Do** keep transitions one-shot and inside 200 to 400 ms; use determinate progress, never an infinite spinner.
-- **Do** use the 8, 12, 16, 24, 32, 48 spacing rhythm.
+- **Do** keep the app dark-only; one ink `ThemeData`, no light theme.
+- **Do** keep one filled cinnabar surface per screen.
+- **Do** express structure with 1 px hairlines and ruled bands.
+- **Do** use paper or muted for text, never pure white.
+- **Do** set 馬步 with `fontFamilyFallback: ['MabuCJK']`.
+- **Do** use tabular figures on the running hold and saved durations.
+- **Do** respect `MediaQuery.disableAnimationsOf`; collapse tweens to zero.
+- **Do** keep the paper grain overlay above the app, non-interactive.
 
 ### Don't:
 
-- **Don't** introduce a second accent hue or a gradient outside the CTA.
-- **Don't** put shadows or tonal elevation on cards, dialogs, snackbars or the navigation bar.
-- **Don't** use jade for decoration or for anything that has not been earned.
-- **Don't** set body copy, subtitles or navigation labels in Barlow Condensed.
-- **Don't** fill large areas with ember; the CTA gradient is the largest ember surface in the app.
-- **Don't** add red destructive buttons on your own; the incumbent dialogs confirm with the ember primary action.
-- **Don't** animate forever. The only looping surface is the live timer, and its progress is real data.
+- **Don't** add shadows, glows, gradients or blurred halos.
+- **Don't** turn stat rows, settings or history into cards.
+- **Don't** use celadon for anything that has not been earned.
+- **Don't** add a second warm hue, gold, or dragon ornament.
+- **Don't** use Japanese dojo signals, or call the product a dojo.
+- **Don't** set body copy in the serif or headings in the sans.
+- **Don't** animate forever; the timer's only loop is real progress.

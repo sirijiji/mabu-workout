@@ -3,11 +3,12 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../data/session_repository.dart';
+import 'seal_mark.dart';
 import 'theme.dart';
 
-/// Branded splash: shows the 馬步 mark on the night-dojo background while the
-/// database opens, then replaces itself with [onReady]. A failed open shows a
-/// message and a Retry action instead of spinning forever.
+/// Branded splash: stamps the 馬步 seal on the ink ground while the database
+/// opens, then replaces itself with [onReady]. A failed open shows a message
+/// and a Retry action instead of spinning forever.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({
     super.key,
@@ -86,25 +87,14 @@ class _SplashScreenState extends State<SplashScreen> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        // The mark stays on one line and scales down rather
-                        // than wrapping into two stacked hanzi at large scales.
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            '馬步',
-                            style: MabuTheme.markSplashStyle.copyWith(
-                              shadows: [
-                                Shadow(
-                                  color: MabuTheme.primary.withValues(
-                                    alpha: 0.45,
-                                  ),
-                                  blurRadius: 40,
-                                ),
-                              ],
-                            ),
-                          ),
+                        // A seal pressed onto the page: it lands, it does not
+                        // glow. The mark is hidden from the text scale, so it
+                        // keeps its square at every font size.
+                        _StampIn(
+                          reduceMotion: MediaQuery.disableAnimationsOf(context),
+                          child: const SealMark(size: 176),
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 28),
                         Text('Mabu Workout', style: MabuTheme.wordmarkStyle),
                         if (_failed) ...[
                           const SizedBox(height: 24),
@@ -131,6 +121,30 @@ class _SplashScreenState extends State<SplashScreen> {
           },
         ),
       ),
+    );
+  }
+}
+
+/// The seal presses into the page: it starts a shade large and settles,
+/// with no glow and no shadow. Deleted entirely when motion is reduced.
+class _StampIn extends StatelessWidget {
+  const _StampIn({required this.reduceMotion, required this.child});
+
+  final bool reduceMotion;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (reduceMotion) return child;
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 420),
+      curve: Curves.easeOutCubic,
+      builder: (context, value, child) => Opacity(
+        opacity: value,
+        child: Transform.scale(scale: 1.04 - 0.04 * value, child: child),
+      ),
+      child: child,
     );
   }
 }

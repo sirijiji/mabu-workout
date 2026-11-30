@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Night Dojo base: the same navy as MabuTheme.bg. -->
-    <color name="mabu_bg">#0F172A</color>
-    <color name="ic_launcher_background">#0F172A</color>
+    <!-- Lamplit Hall ink: the same ground as MabuTheme.ink. -->
+    <color name="mabu_bg">#171310</color>
+    <color name="ic_launcher_background">#171310</color>
 </resources>

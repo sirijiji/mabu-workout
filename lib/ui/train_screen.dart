@@ -6,17 +6,18 @@ import '../data/session_repository.dart';
 import '../data/stats.dart';
 import '../models/session.dart';
 import '../services/wakelock_service.dart';
+import 'seal_mark.dart';
 import 'theme.dart';
 import 'timer_screen.dart';
 
-/// Train tab: personal best, streak, today's total, and the start button.
-/// Stats reload whenever the timer route pops.
+/// Train tab: the 馬步 seal, personal best, streak, today's total, and the
+/// start action. Stats reload whenever the timer route pops.
 class TrainScreen extends StatefulWidget {
   const TrainScreen({super.key, required this.repo, this.clock, this.wakelock});
 
   final SessionRepository repo;
 
-  /// Injected clock — tests move "today" and hold time without waiting.
+  /// Injected clock, tests move "today" and hold time without waiting.
   final DateTime Function()? clock;
 
   /// Injected wakelock, handed to the timer route.
@@ -76,7 +77,7 @@ class _TrainScreenState extends State<TrainScreen> {
             children: [
               const Icon(
                 Icons.check_circle,
-                color: MabuTheme.success,
+                color: MabuTheme.celadon,
                 size: 20,
               ),
               const SizedBox(width: 10),
@@ -98,76 +99,28 @@ class _TrainScreenState extends State<TrainScreen> {
         builder: (context, constraints) {
           const padding = 24.0;
           final compact = constraints.maxHeight < 560;
-          // In a short window at a large text scale the decorative mark would
-          // push the stat row into a clipped scroll. It yields so the numbers
-          // and the action both stay on the first paint.
+          // In a short window at a large text scale the seal would push the
+          // ledger into a clipped scroll. It yields so the numbers and the
+          // action both stay on the first paint.
           final showMark =
               !compact || MediaQuery.textScalerOf(context).scale(1) <= 1.3;
           final practice = <Widget>[
             if (showMark) ...[
-              const Text('馬步', style: MabuTheme.markStyle),
-              const SizedBox(height: 8),
+              const SealMark(size: 148),
+              const SizedBox(height: 20),
             ],
             Text(
               'Hold your horse stance',
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyLarge?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+                color: MabuTheme.muted,
                 letterSpacing: 0.3,
               ),
             ),
-            const SizedBox(height: 32),
-            Row(
-              children: [
-                Expanded(
-                  child: _StatCard(label: 'Best', value: formatDuration(_best)),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _StatCard(
-                    label: 'Streak',
-                    value: _streak == 1 ? '1 day' : '$_streak days',
-                    valueColor: _streak > 0 ? MabuTheme.success : null,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _StatCard(
-                    label: 'Today',
-                    value: formatDuration(_today),
-                  ),
-                ),
-              ],
-            ),
+            const SizedBox(height: 28),
+            _LedgerBand(best: _best, streak: _streak, today: _today),
           ];
-          final cta = Container(
-            width: double.infinity,
-            height: 64,
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [MabuTheme.primary, MabuTheme.emberDeep],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(32),
-              boxShadow: [
-                BoxShadow(
-                  color: MabuTheme.primary.withValues(alpha: 0.35),
-                  blurRadius: 28,
-                  offset: const Offset(0, 10),
-                ),
-              ],
-            ),
-            child: FilledButton(
-              onPressed: _startHold,
-              style: FilledButton.styleFrom(
-                backgroundColor: Colors.transparent,
-                shadowColor: Colors.transparent,
-                foregroundColor: MabuTheme.onPrimary,
-              ),
-              child: const Text('START HOLD', style: MabuTheme.actionStyle),
-            ),
-          );
+          final cta = _SealCta(onPressed: _startHold);
 
           // A short window at a large font scale cannot hold both the practice
           // and the action. Pin START HOLD to the bottom and let the practice
@@ -253,8 +206,67 @@ class _TrainScreenState extends State<TrainScreen> {
   }
 }
 
-class _StatCard extends StatelessWidget {
-  const _StatCard({required this.label, required this.value, this.valueColor});
+/// Three ruled stat columns, not three cards: the ledger is part of the page.
+class _LedgerBand extends StatelessWidget {
+  const _LedgerBand({
+    required this.best,
+    required this.streak,
+    required this.today,
+  });
+
+  final int best;
+  final int streak;
+  final int today;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        border: Border(
+          top: BorderSide(color: MabuTheme.border),
+          bottom: BorderSide(color: MabuTheme.border),
+        ),
+      ),
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      child: Row(
+        children: [
+          Expanded(
+            child: _LedgerStat(
+              key: const Key('stat-Best'),
+              label: 'Best',
+              value: formatDuration(best),
+            ),
+          ),
+          const _LedgerRule(),
+          Expanded(
+            child: _LedgerStat(
+              key: const Key('stat-Streak'),
+              label: 'Streak',
+              value: streak == 1 ? '1 day' : '$streak days',
+              valueColor: streak > 0 ? MabuTheme.celadon : null,
+            ),
+          ),
+          const _LedgerRule(),
+          Expanded(
+            child: _LedgerStat(
+              key: const Key('stat-Today'),
+              label: 'Today',
+              value: formatDuration(today),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LedgerStat extends StatelessWidget {
+  const _LedgerStat({
+    super.key,
+    required this.label,
+    required this.value,
+    this.valueColor,
+  });
 
   final String label;
   final String value;
@@ -262,34 +274,92 @@ class _StatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Card(
-      key: Key('stat-$label'),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
-        child: Column(
-          children: [
-            // A large font scale cannot widen three cards, so the numeral
-            // shrinks to the card rather than overflowing it.
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                value,
-                maxLines: 1,
-                style: MabuTheme.titleStyle.copyWith(
-                  color: valueColor ?? theme.colorScheme.primary,
-                ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // A large font scale cannot widen three columns, so the numeral
+          // shrinks to the column rather than overflowing it.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              maxLines: 1,
+              style: MabuTheme.titleStyle.copyWith(
+                color: valueColor ?? MabuTheme.cinnabar,
               ),
             ),
-            const SizedBox(height: 4),
-            Text(
+          ),
+          const SizedBox(height: 4),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
               label.toUpperCase(),
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-                letterSpacing: 1.1,
+              maxLines: 1,
+              style: MabuTheme.labelStyle,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LedgerRule extends StatelessWidget {
+  const _LedgerRule();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(width: 1, height: 42, color: MabuTheme.border);
+  }
+}
+
+/// The only filled cinnabar surface on the screen: a stamp, not a glow.
+class _SealCta extends StatefulWidget {
+  const _SealCta({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  State<_SealCta> createState() => _SealCtaState();
+}
+
+class _SealCtaState extends State<_SealCta> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    return Listener(
+      onPointerDown: (_) => setState(() => _pressed = true),
+      onPointerUp: (_) => setState(() => _pressed = false),
+      onPointerCancel: (_) => setState(() => _pressed = false),
+      child: AnimatedScale(
+        scale: _pressed ? 0.98 : 1,
+        duration: reduceMotion
+            ? Duration.zero
+            : const Duration(milliseconds: 120),
+        curve: Curves.easeOut,
+        child: Container(
+          width: double.infinity,
+          height: 64,
+          decoration: BoxDecoration(
+            color: MabuTheme.cinnabar,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: FilledButton(
+            onPressed: widget.onPressed,
+            style: FilledButton.styleFrom(
+              backgroundColor: Colors.transparent,
+              shadowColor: Colors.transparent,
+              foregroundColor: MabuTheme.ink,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
               ),
             ),
-          ],
+            child: const Text('START HOLD', style: MabuTheme.actionStyle),
+          ),
         ),
       ),
     );

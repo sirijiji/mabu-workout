@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/session_repository.dart';
 import '../data/stats.dart';
 import '../models/session.dart';
+import 'seal_mark.dart';
 import 'theme.dart';
 
 /// History tab: last-7-days bars on top, holds grouped by day below.
@@ -97,16 +98,28 @@ class _HistoryScreenState extends State<HistoryScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                child: Semantics(
-                  header: true,
-                  child: const Text('History', style: MabuTheme.headlineStyle),
+                padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Semantics(
+                      header: true,
+                      child: const Text(
+                        'History',
+                        style: MabuTheme.headlineStyle,
+                      ),
+                    ),
+                    // A cinnabar tally rule under the heading: the page is
+                    // ruled, not carded.
+                    const SizedBox(height: 10),
+                    Container(width: 28, height: 2, color: MabuTheme.cinnabar),
+                  ],
                 ),
               ),
               // The week chart stays put even with no history at all; only
               // the day groups below it give way to the empty message.
               Padding(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.fromLTRB(16, 28, 16, 20),
                 child: Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(
@@ -157,12 +170,8 @@ class _EmptyHistory extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
-              Icons.self_improvement,
-              size: 40,
-              color: MabuTheme.muted,
-            ),
-            const SizedBox(height: 12),
+            const SealMark(size: 84, color: MabuTheme.muted),
+            const SizedBox(height: 20),
             Text(
               'No holds yet. Hold your first mabu!',
               textAlign: TextAlign.center,
@@ -245,35 +254,54 @@ class _WeekBars extends StatelessWidget {
                     // its slot instead of collapsing the row.
                     SizedBox(
                       height: _maxBarHeight,
-                      child: Align(
+                      child: Stack(
                         alignment: Alignment.bottomCenter,
-                        child: Container(
-                          key: const Key('day-bar'),
-                          height: totals[i].seconds == 0
-                              ? _stubHeight
-                              // Seconds, never minutes: a 40 s hold must
-                              // still draw a bar.
-                              : (_maxBarHeight *
-                                        totals[i].seconds /
-                                        (maxSeconds == 0 ? 1 : maxSeconds))
-                                    .clamp(4, _maxBarHeight),
-                          margin: const EdgeInsets.symmetric(horizontal: 4),
-                          decoration: BoxDecoration(
-                            color: totals[i].seconds == 0
-                                ? theme.colorScheme.outlineVariant
-                                : theme.colorScheme.primary,
-                            borderRadius: const BorderRadius.vertical(
-                              top: Radius.circular(4),
+                        children: [
+                          // The baseline runs through every column, so the
+                          // bars sit on one ruled line rather than floating.
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            bottom: 0,
+                            child: Container(
+                              height: 1,
+                              color: MabuTheme.border,
                             ),
                           ),
-                        ),
+                          Align(
+                            alignment: Alignment.bottomCenter,
+                            child: Container(
+                              key: const Key('day-bar'),
+                              // A tally stroke, not a column: the chart keeps
+                              // its air at every window width.
+                              width: 18,
+                              height: totals[i].seconds == 0
+                                  ? _stubHeight
+                                  // Seconds, never minutes: a 40 s hold must
+                                  // still draw a bar.
+                                  : (_maxBarHeight *
+                                            totals[i].seconds /
+                                            (maxSeconds == 0 ? 1 : maxSeconds))
+                                        .clamp(4, _maxBarHeight),
+                              margin: const EdgeInsets.symmetric(horizontal: 4),
+                              decoration: BoxDecoration(
+                                color: totals[i].seconds == 0
+                                    ? theme.colorScheme.outlineVariant
+                                    : theme.colorScheme.primary,
+                                borderRadius: const BorderRadius.vertical(
+                                  top: Radius.circular(2),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 8),
                     Text(
                       _weekdayInitials[DateTime.parse(totals[i].date).weekday -
                           1],
-                      style: theme.textTheme.labelSmall,
+                      style: MabuTheme.labelStyle,
                     ),
                   ],
                 ),
@@ -311,12 +339,20 @@ class _DayHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+    return Container(
+      padding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: MabuTheme.border)),
+      ),
       child: Text(
         '$date - ${formatDuration(total)}',
-        style: theme.textTheme.titleSmall,
+        style: const TextStyle(
+          fontFamily: MabuTheme.serif,
+          fontSize: 16,
+          fontWeight: FontWeight.w600,
+          letterSpacing: 0.3,
+          color: MabuTheme.text,
+        ),
       ),
     );
   }
@@ -332,8 +368,21 @@ class _SessionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListTile(
       dense: true,
-      leading: const Icon(Icons.self_improvement),
-      title: Text(formatDuration(session.seconds)),
+      contentPadding: const EdgeInsets.only(left: 24, right: 8),
+      horizontalTitleGap: 16,
+      minLeadingWidth: 0,
+      // A tally mark, not an avatar: one cinnabar stroke per hold.
+      leading: Container(width: 3, height: 20, color: MabuTheme.cinnabar),
+      title: Text(
+        formatDuration(session.seconds),
+        style: const TextStyle(
+          fontFamily: MabuTheme.serif,
+          fontSize: 18,
+          fontWeight: FontWeight.w600,
+          color: MabuTheme.text,
+          fontFeatures: [FontFeature.tabularFigures()],
+        ),
+      ),
       onLongPress: onDelete,
       // Long-press still works, but deletion is no longer hidden behind it.
       trailing: IconButton(
