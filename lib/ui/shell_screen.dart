@@ -33,33 +33,74 @@ class ShellScreen extends StatefulWidget {
 class _ShellScreenState extends State<ShellScreen> {
   int _index = 0;
 
+  static const _destinations = [
+    NavigationDestination(icon: Icon(Icons.self_improvement), label: 'Train'),
+    NavigationDestination(icon: Icon(Icons.history), label: 'History'),
+    NavigationDestination(icon: Icon(Icons.settings), label: 'Settings'),
+  ];
+
+  static const _railDestinations = [
+    NavigationRailDestination(
+      icon: Icon(Icons.self_improvement),
+      label: Text('Train'),
+    ),
+    NavigationRailDestination(
+      icon: Icon(Icons.history),
+      label: Text('History'),
+    ),
+    NavigationRailDestination(
+      icon: Icon(Icons.settings),
+      label: Text('Settings'),
+    ),
+  ];
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: IndexedStack(
-        index: _index,
-        children: [
-          TrainScreen(
-            repo: widget.repo,
-            clock: widget.clock,
-            wakelock: widget.wakelock,
+    final body = IndexedStack(
+      index: _index,
+      children: [
+        TrainScreen(
+          repo: widget.repo,
+          clock: widget.clock,
+          wakelock: widget.wakelock,
+        ),
+        HistoryScreen(repo: widget.repo),
+        SettingsScreen(controller: widget.controller),
+      ],
+    );
+    // Android's expanded window size class: a rail, not a stretched phone
+    // bottom bar. Multi-window and folded foldables fall back to the bar on
+    // their own, because the breakpoint follows the window, not the device.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 600) {
+          return Scaffold(
+            body: body,
+            bottomNavigationBar: NavigationBar(
+              selectedIndex: _index,
+              onDestinationSelected: (i) => setState(() => _index = i),
+              destinations: _destinations,
+            ),
+          );
+        }
+        return Scaffold(
+          body: Row(
+            children: [
+              SafeArea(
+                right: false,
+                child: NavigationRail(
+                  selectedIndex: _index,
+                  onDestinationSelected: (i) => setState(() => _index = i),
+                  labelType: NavigationRailLabelType.all,
+                  destinations: _railDestinations,
+                ),
+              ),
+              const VerticalDivider(width: 1),
+              Expanded(child: body),
+            ],
           ),
-          HistoryScreen(repo: widget.repo),
-          SettingsScreen(controller: widget.controller),
-        ],
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.self_improvement),
-            label: 'Train',
-          ),
-          NavigationDestination(icon: Icon(Icons.history), label: 'History'),
-          NavigationDestination(icon: Icon(Icons.settings), label: 'Settings'),
-        ],
-      ),
+        );
+      },
     );
   }
 }

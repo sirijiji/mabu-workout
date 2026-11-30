@@ -2,4 +2,5 @@
 <resources>
     <!-- Night Dojo base: the same navy as MabuTheme.bg. -->
     <color name="mabu_bg">#0F172A</color>
+    <color name="ic_launcher_background">#0F172A</color>
 </resources>

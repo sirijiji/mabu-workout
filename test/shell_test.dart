@@ -17,6 +17,7 @@ void main() {
   });
 
   testWidgets('splash navigates to shell after preload', (tester) async {
+    usePhoneSize(tester);
     final repo = SessionRepository(AppDatabase());
     final built = await makeTestController();
     await tester.pumpWidget(
@@ -41,10 +42,13 @@ void main() {
   });
 
   testWidgets('bottom tab switches page', (tester) async {
+    usePhoneSize(tester);
     final repo = SessionRepository(AppDatabase());
     final built = await makeTestController();
     await tester.pumpWidget(
-      MaterialApp(home: ShellScreen(repo: repo, controller: built.controller)),
+      MaterialApp(
+        home: ShellScreen(repo: repo, controller: built.controller),
+      ),
     );
     expect(
       find.descendant(
@@ -59,10 +63,13 @@ void main() {
   });
 
   testWidgets('tabs live-refresh when a hold is saved', (tester) async {
+    usePhoneSize(tester);
     final repo = SessionRepository(AppDatabase());
     final built = await makeTestController();
     await tester.pumpWidget(
-      MaterialApp(home: ShellScreen(repo: repo, controller: built.controller)),
+      MaterialApp(
+        home: ShellScreen(repo: repo, controller: built.controller),
+      ),
     );
     expect(find.text('0 days'), findsOneWidget);
 
@@ -77,5 +84,28 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('1:00'), findsOneWidget);
     expect(find.text('No holds yet. Hold your first mabu!'), findsNothing);
+  });
+
+  testWidgets('expanded windows get a navigation rail, not a bottom bar', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1024, 768);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final repo = SessionRepository(AppDatabase());
+    final built = await makeTestController();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ShellScreen(repo: repo, controller: built.controller),
+      ),
+    );
+
+    expect(find.byType(NavigationRail), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+
+    await tester.tap(find.byIcon(Icons.history));
+    await tester.pumpAndSettle();
+    expect(find.text('History'), findsWidgets);
   });
 }

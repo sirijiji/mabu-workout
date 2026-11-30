@@ -10,7 +10,11 @@ class DayTotal {
   final int seconds;
   final int count;
 
-  const DayTotal({required this.date, required this.seconds, required this.count});
+  const DayTotal({
+    required this.date,
+    required this.seconds,
+    required this.count,
+  });
 
   @override
   bool operator ==(Object other) =>
@@ -36,12 +40,9 @@ class SessionRepository extends ChangeNotifier {
   final DateTime Function() _clock;
 
   SessionRepository(this.db, {DateTime Function()? clock})
-      : _clock = clock ?? DateTime.now;
+    : _clock = clock ?? DateTime.now;
 
-  Future<Session> insert({
-    required int seconds,
-    required DateTime startedAt,
-  }) {
+  Future<Session> insert({required int seconds, required DateTime startedAt}) {
     if (seconds <= 0) {
       throw ArgumentError.value(seconds, 'seconds', 'must be > 0');
     }
@@ -68,10 +69,7 @@ class SessionRepository extends ChangeNotifier {
   /// All holds, newest first.
   Future<List<Session>> allSessions() async {
     final database = await db.database;
-    final rows = await database.query(
-      'sessions',
-      orderBy: 'startedAt DESC',
-    );
+    final rows = await database.query('sessions', orderBy: 'startedAt DESC');
     return rows.map(Session.fromMap).toList();
   }
 

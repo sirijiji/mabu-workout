@@ -11,12 +11,14 @@ import 'support/fakes.dart';
 
 /// Stat tile values by key, independent of layout order or surrounding text.
 String statValue(WidgetTester tester, String label) => tester
-    .widget<Text>(find
-        .descendant(
-          of: find.byKey(Key('stat-$label')),
-          matching: find.byType(Text),
-        )
-        .first)
+    .widget<Text>(
+      find
+          .descendant(
+            of: find.byKey(Key('stat-$label')),
+            matching: find.byType(Text),
+          )
+          .first,
+    )
     .data!;
 
 void main() {
@@ -37,16 +39,18 @@ void main() {
   });
 
   Future<void> pumpTrain(WidgetTester tester) async {
-    await tester.pumpWidget(MaterialApp(
-      theme: MabuTheme.dark,
-      home: Scaffold(
-        body: TrainScreen(
-          repo: repo,
-          clock: () => clock.now,
-          wakelock: wakelock,
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: MabuTheme.dark,
+        home: Scaffold(
+          body: TrainScreen(
+            repo: repo,
+            clock: () => clock.now,
+            wakelock: wakelock,
+          ),
         ),
       ),
-    ));
+    );
     await tester.pumpAndSettle();
   }
 
@@ -60,8 +64,14 @@ void main() {
 
   testWidgets('shows the best, the streak and today\'s total', (tester) async {
     final d = clock.now;
-    await repo.insert(seconds: 90, startedAt: DateTime(d.year, d.month, d.day, 8));
-    await repo.insert(seconds: 60, startedAt: DateTime(d.year, d.month, d.day, 20));
+    await repo.insert(
+      seconds: 90,
+      startedAt: DateTime(d.year, d.month, d.day, 8),
+    );
+    await repo.insert(
+      seconds: 60,
+      startedAt: DateTime(d.year, d.month, d.day, 20),
+    );
     await repo.insert(
       seconds: 120,
       startedAt: DateTime(d.year, d.month, d.day - 1, 20),
@@ -73,8 +83,9 @@ void main() {
     expect(statValue(tester, 'Today'), '2:30');
   });
 
-  testWidgets('yesterday only: streak counts it but today stays 0:00',
-      (tester) async {
+  testWidgets('yesterday only: streak counts it but today stays 0:00', (
+    tester,
+  ) async {
     final d = clock.now;
     await repo.insert(
       seconds: 120,
@@ -86,8 +97,9 @@ void main() {
     expect(statValue(tester, 'Today'), '0:00');
   });
 
-  testWidgets('a saved hold updates the stats and shows a snackbar',
-      (tester) async {
+  testWidgets('a saved hold updates the stats and shows a snackbar', (
+    tester,
+  ) async {
     await pumpTrain(tester);
 
     await tester.tap(find.text('START HOLD'));
@@ -118,8 +130,9 @@ void main() {
     expect(statValue(tester, 'Streak'), '1 day');
   });
 
-  testWidgets('leaving the timer without saving shows no snackbar',
-      (tester) async {
+  testWidgets('leaving the timer without saving shows no snackbar', (
+    tester,
+  ) async {
     await pumpTrain(tester);
     await tester.tap(find.text('START HOLD'));
     await tester.pumpAndSettle();

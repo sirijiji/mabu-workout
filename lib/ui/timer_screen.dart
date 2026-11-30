@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'dart:math';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -39,7 +39,11 @@ class TimerScreen extends StatefulWidget {
 }
 
 class _TimerScreenState extends State<TimerScreen> {
-  static const _tickInterval = Duration(milliseconds: 200);
+  /// The countdown needs a sub-second tick to cross its end promptly; the
+  /// hold itself is seconds-granular, so it ticks once per second. Elapsed
+  /// time is always derived from the clock, never accumulated from ticks.
+  static const _countdownTick = Duration(milliseconds: 200);
+  static const _holdTick = Duration(seconds: 1);
 
   late final WakelockService _wakelock;
   late final DateTime Function() _now;
@@ -70,8 +74,6 @@ class _TimerScreenState extends State<TimerScreen> {
   /// still counts as a hold — sub-second taps clamp to one second.
   Duration get _held => _frozenAt?.difference(_holdStart) ?? _elapsed;
 
-
-
   @override
   void initState() {
     super.initState();
@@ -80,7 +82,7 @@ class _TimerScreenState extends State<TimerScreen> {
     _holdStart = _now().add(widget.getReady);
     _enableWakelock();
     _loadBest();
-    _tickTimer = Timer.periodic(_tickInterval, (_) => _tick());
+    _tickTimer = Timer.periodic(_countdownTick, (_) => _tick());
   }
 
   /// Best effort, twice — a failed wakelock must never interrupt the hold.
@@ -114,16 +116,25 @@ class _TimerScreenState extends State<TimerScreen> {
       });
       return;
     }
+    final wasRunning = _running;
     setState(() {
       _running = true;
       final elapsed = now.difference(_holdStart);
       if (elapsed > _elapsed) _elapsed = elapsed;
     });
+    if (!wasRunning) _startHoldTicks();
+  }
+
+  /// The countdown is over: slow the timer to the readout's resolution for
+  /// the rest of the hold.
+  void _startHoldTicks() {
+    _tickTimer?.cancel();
+    _tickTimer = Timer.periodic(_holdTick, (_) => _tick());
   }
 
   int _countdownValue() {
     final left = _holdStart.difference(_now());
-    return max(0, (left.inMilliseconds / 1000).ceil());
+    return math.max(0, (left.inMilliseconds / 1000).ceil());
   }
 
   @override
@@ -146,7 +157,7 @@ class _TimerScreenState extends State<TimerScreen> {
     _saved = true;
     try {
       final saved = await widget.repo.insert(
-        seconds: max(1, held.inSeconds),
+        seconds: math.max(1, held.inSeconds),
         startedAt: _holdStart,
       );
       if (mounted) _popScreen(saved);
@@ -171,13 +182,18 @@ class _TimerScreenState extends State<TimerScreen> {
   }
 
   Future<void> _confirmDone() async {
-    if (_frozenAt != null || _dialogOpen) return;
+    if (_dialogOpen) return;
     // Freeze first: the number in the dialog is the number that gets saved,
-    // whatever the clock does while the user decides.
-    setState(() {
-      _frozenAt = _now();
-      _dialogOpen = true;
-    });
+    // whatever the clock does while the user decides. A failed save keeps the
+    // hold frozen, so Done can reopen this dialog and retry that same value.
+    if (_frozenAt == null) {
+      setState(() {
+        _frozenAt = _now();
+        _dialogOpen = true;
+      });
+    } else {
+      setState(() => _dialogOpen = true);
+    }
     final held = _held;
     final choice = await showDialog<bool>(
       context: context,
@@ -235,6 +251,8 @@ class _TimerScreenState extends State<TimerScreen> {
     // tick fires, a repaint past the start instant shows the hold.
     if (_frozenAt == null) _elapse(_now());
     final shown = _frozenAt == null ? _elapsed : _held;
+    // Android's Remove animations setting cuts every decorative tween.
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
     return PopScope(
       // A running hold must not die on an accidental back gesture; the
       // countdown may be cancelled freely.
@@ -249,13 +267,14 @@ class _TimerScreenState extends State<TimerScreen> {
               ? _RunningView(
                   elapsed: shown,
                   best: _best,
-                  now: _now,
+                  reduceMotion: reduceMotion,
                   onDone: _confirmDone,
                   onGiveUp: _confirmGiveUp,
                 )
               : _CountdownView(
                   remaining: _countdownValue(),
                   total: widget.getReady,
+                  reduceMotion: reduceMotion,
                   onCancel: _popScreen,
                 ),
         ),
@@ -268,76 +287,97 @@ class _CountdownView extends StatelessWidget {
   const _CountdownView({
     required this.remaining,
     required this.total,
+    required this.reduceMotion,
     required this.onCancel,
   });
 
   final int remaining;
   final Duration total;
+  final bool reduceMotion;
   final VoidCallback onCancel;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            'Get into your 馬步',
-            textAlign: TextAlign.center,
-            style: theme.textTheme.headlineSmall?.copyWith(
-              fontFamilyFallback: MabuTheme.cjkFallback,
-              fontSize: 28,
-              color: MabuTheme.text,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        const padding = 24.0;
+        final ringSize = math.min(
+          220.0,
+          math.max(0.0, constraints.maxWidth - padding * 2),
+        );
+        return SingleChildScrollView(
+          padding: const EdgeInsets.all(padding),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: math.max(0, constraints.maxHeight - padding * 2),
             ),
-          ),
-          const SizedBox(height: 32),
-          SizedBox(
-            width: 220,
-            height: 220,
-            child: Stack(
-              fit: StackFit.expand,
-              alignment: Alignment.center,
-              children: [
-                // Drains from full to empty as the countdown runs. Implicit
-                // (one-shot) transitions only.
-                TweenAnimationBuilder<double>(
-                  tween: Tween<double>(
-                    end: (remaining / max(1, total.inSeconds)).clamp(0.0, 1.0),
-                  ),
-                  duration: const Duration(milliseconds: 400),
-                  curve: Curves.easeOut,
-                  builder: (context, value, _) => CircularProgressIndicator(
-                    value: value,
-                    strokeWidth: 10,
-                    strokeCap: StrokeCap.round,
-                    backgroundColor: MabuTheme.surface,
-                    color: MabuTheme.primary,
-                  ),
-                ),
-                Center(
-                  child: Text(
-                    '$remaining',
-                    // Same key as the hold readout: "the big number" is one
-                    // widget across both phases.
-                    key: const Key('main-readout'),
-                    style: theme.textTheme.displayLarge?.copyWith(
-                      fontSize: 96,
-                      height: 1,
-                      color: MabuTheme.text,
+            child: IntrinsicHeight(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    'Get into your 馬步',
+                    textAlign: TextAlign.center,
+                    style: MabuTheme.headlineStyle.copyWith(
+                      fontFamilyFallback: MabuTheme.cjkFallback,
                     ),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 32),
+                  SizedBox(
+                    width: ringSize,
+                    height: ringSize,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      alignment: Alignment.center,
+                      children: [
+                        // The number is the countdown; the ring is decoration
+                        // and stays out of the semantics tree.
+                        ExcludeSemantics(
+                          child: TweenAnimationBuilder<double>(
+                            tween: Tween<double>(
+                              end: (remaining / math.max(1, total.inSeconds))
+                                  .clamp(0.0, 1.0),
+                            ),
+                            duration: reduceMotion
+                                ? Duration.zero
+                                : const Duration(milliseconds: 400),
+                            curve: Curves.easeOut,
+                            builder: (context, value, _) =>
+                                CircularProgressIndicator(
+                                  value: value,
+                                  strokeWidth: 10,
+                                  strokeCap: StrokeCap.round,
+                                  backgroundColor: MabuTheme.surface,
+                                  color: MabuTheme.primary,
+                                ),
+                          ),
+                        ),
+                        Center(
+                          child: Padding(
+                            padding: EdgeInsets.all(ringSize * 0.18),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                '$remaining',
+                                // Same key as the hold readout: "the big
+                                // number" is one widget across both phases.
+                                key: const Key('main-readout'),
+                                style: MabuTheme.displayStyle,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 40),
+                  TextButton(onPressed: onCancel, child: const Text('Cancel')),
+                ],
+              ),
             ),
           ),
-          const SizedBox(height: 40),
-          TextButton(
-            onPressed: onCancel,
-            child: const Text('Cancel'),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
@@ -346,14 +386,14 @@ class _RunningView extends StatelessWidget {
   const _RunningView({
     required this.elapsed,
     required this.best,
-    required this.now,
+    required this.reduceMotion,
     required this.onDone,
     required this.onGiveUp,
   });
 
   final Duration elapsed;
   final int best;
-  final DateTime Function() now;
+  final bool reduceMotion;
   final VoidCallback onDone;
   final VoidCallback onGiveUp;
 
@@ -373,117 +413,180 @@ class _RunningView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final accent = _isRecord ? MabuTheme.success : MabuTheme.primary;
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SizedBox(
-            width: 280,
-            height: 280,
-            child: TweenAnimationBuilder<double>(
-              tween: Tween<double>(end: _progress),
-              duration: const Duration(milliseconds: 220),
-              curve: Curves.easeOut,
-              builder: (context, value, _) => Stack(
-                fit: StackFit.expand,
-                alignment: Alignment.center,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return Column(
+          children: [
+            // The ring yields to the actions: in landscape or at a large font
+            // scale it shrinks instead of pushing Done off screen.
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, ringConstraints) {
+                  final ringSize = math.min(
+                    280.0,
+                    math.min(
+                      ringConstraints.maxWidth,
+                      ringConstraints.maxHeight,
+                    ),
+                  );
+                  return Center(
+                    child: SizedBox(
+                      width: ringSize,
+                      height: ringSize,
+                      child: _HoldingRing(
+                        size: ringSize,
+                        progress: _progress,
+                        accent: accent,
+                        elapsed: elapsed,
+                        best: best,
+                        isRecord: _isRecord,
+                        reduceMotion: reduceMotion,
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+              child: Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 16,
+                runSpacing: 12,
                 children: [
-                  // Soft halo behind the ring.
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: accent.withValues(alpha: 0.25),
-                          blurRadius: 64,
-                          spreadRadius: 4,
-                        ),
-                      ],
+                  OutlinedButton(
+                    onPressed: onGiveUp,
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(140, 52),
+                      foregroundColor: MabuTheme.muted,
+                      side: const BorderSide(color: MabuTheme.border),
+                      shape: const StadiumBorder(),
                     ),
+                    child: const Text('Give up'),
                   ),
-                  CircularProgressIndicator(
-                    value: value,
-                    strokeWidth: 14,
-                    strokeCap: StrokeCap.round,
-                    strokeAlign: CircularProgressIndicator.strokeAlignInside,
-                    backgroundColor: MabuTheme.surface,
-                    // Crossfade handled by the enclosing implicit animation,
-                    // so the colour is exact as soon as the hold turns into a
-                    // record.
-                    color: accent,
-                  ),
-                  Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          formatDuration(_seconds),
-                          key: const Key('main-readout'),
-                          style: theme.textTheme.displayMedium?.copyWith(
-                            fontSize: 76,
-                            height: 1,
-                            color: MabuTheme.text,
-                            fontFeatures: const [
-                              FontFeature.tabularFigures(),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        AnimatedOpacity(
-                          opacity: _isRecord ? 1 : 0,
-                          duration: const Duration(milliseconds: 300),
-                          curve: Curves.easeOut,
-                          child: Text(
-                            'NEW RECORD',
-                            style: theme.textTheme.labelLarge?.copyWith(
-                              color: MabuTheme.success,
-                              letterSpacing: 3,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          best > 0
-                              ? 'Best ${formatDuration(best)}'
-                              : 'First hold',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: MabuTheme.muted,
-                          ),
-                        ),
-                      ],
+                  FilledButton(
+                    onPressed: onDone,
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(140, 52),
+                      backgroundColor: accent,
                     ),
+                    child: const Text('Done'),
                   ),
                 ],
               ),
             ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _HoldingRing extends StatelessWidget {
+  const _HoldingRing({
+    required this.size,
+    required this.progress,
+    required this.accent,
+    required this.elapsed,
+    required this.best,
+    required this.isRecord,
+    required this.reduceMotion,
+  });
+
+  final double size;
+  final double progress;
+  final Color accent;
+  final Duration elapsed;
+  final int best;
+  final bool isRecord;
+  final bool reduceMotion;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(end: progress),
+      duration: reduceMotion
+          ? Duration.zero
+          : const Duration(milliseconds: 220),
+      curve: Curves.easeOut,
+      builder: (context, value, _) => Stack(
+        fit: StackFit.expand,
+        alignment: Alignment.center,
+        children: [
+          // Soft halo behind the ring.
+          DecoratedBox(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: accent.withValues(alpha: 0.25),
+                  blurRadius: 64,
+                  spreadRadius: 4,
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 48),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              OutlinedButton(
-                onPressed: onGiveUp,
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size(140, 52),
-                  foregroundColor: MabuTheme.muted,
-                  side: const BorderSide(color: MabuTheme.border),
-                  shape: const StadiumBorder(),
-                ),
-                child: const Text('Give up'),
+          // The ring is a labelled value, not an anonymous progress bar.
+          Semantics(
+            label: best > 0
+                ? 'Hold progress against your best'
+                : 'First hold progress',
+            value: '${(value * 100).round()}%',
+            child: ExcludeSemantics(
+              child: CircularProgressIndicator(
+                value: value,
+                strokeWidth: 14,
+                strokeCap: StrokeCap.round,
+                strokeAlign: CircularProgressIndicator.strokeAlignInside,
+                backgroundColor: MabuTheme.surface,
+                // Crossfade handled by the enclosing implicit animation, so
+                // the colour is exact as soon as the hold turns into a record.
+                color: accent,
               ),
-              const SizedBox(width: 16),
-              FilledButton(
-                onPressed: onDone,
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size(140, 52),
-                  backgroundColor: accent,
+            ),
+          ),
+          Center(
+            child: Padding(
+              padding: EdgeInsets.all(size * 0.18),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      formatDuration(elapsed.inSeconds),
+                      key: const Key('main-readout'),
+                      style: MabuTheme.displayMediumStyle,
+                    ),
+                    const SizedBox(height: 10),
+                    AnimatedOpacity(
+                      opacity: isRecord ? 1 : 0,
+                      duration: reduceMotion
+                          ? Duration.zero
+                          : const Duration(milliseconds: 300),
+                      curve: Curves.easeOut,
+                      child: Text(
+                        'NEW RECORD',
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          color: MabuTheme.success,
+                          letterSpacing: 3,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      best > 0 ? 'Best ${formatDuration(best)}' : 'First hold',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: MabuTheme.muted,
+                      ),
+                    ),
+                  ],
                 ),
-                child: const Text('Done'),
               ),
-            ],
+            ),
           ),
         ],
       ),

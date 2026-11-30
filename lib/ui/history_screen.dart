@@ -76,31 +76,70 @@ class _HistoryScreenState extends State<HistoryScreen> {
     if (!_loaded) {
       return const Center(child: CircularProgressIndicator());
     }
+    // Flatten days and holds into one row list so the list can build only
+    // what is on screen, however long the history grows.
+    final rows = <_HistoryRow>[
+      for (final entry in _groups.entries) ...[
+        _DayHeaderRow(
+          date: entry.key,
+          total: entry.value.fold<int>(0, (sum, s) => sum + s.seconds),
+        ),
+        for (final session in entry.value) _SessionRow(session),
+      ],
+    ];
     return SafeArea(
-      child: Column(
-        children: [
-          // The week chart stays put even with no history at all; only the
-          // day groups below it give way to the empty message.
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: _WeekBars(totals: _totals),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            maxWidth: MabuTheme.contentMaxWidth,
           ),
-          const Divider(height: 1),
-          Expanded(
-            child: _groups.isEmpty
-                ? const _EmptyHistory()
-                : ListView(
-                    children: [
-                      for (final entry in _groups.entries)
-                        _DayGroup(
-                          date: entry.key,
-                          sessions: entry.value,
-                          onLongPress: (id) => _confirmDelete(id),
-                        ),
-                    ],
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                child: Semantics(
+                  header: true,
+                  child: const Text('History', style: MabuTheme.headlineStyle),
+                ),
+              ),
+              // The week chart stays put even with no history at all; only
+              // the day groups below it give way to the empty message.
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: MabuTheme.columnMaxWidth,
+                    ),
+                    child: _WeekBars(totals: _totals),
                   ),
+                ),
+              ),
+              const Divider(height: 1),
+              Expanded(
+                child: rows.isEmpty
+                    ? const _EmptyHistory()
+                    : ListView.builder(
+                        itemCount: rows.length,
+                        itemBuilder: (context, index) {
+                          final row = rows[index];
+                          return switch (row) {
+                            _DayHeaderRow() => _DayHeader(
+                              date: row.date,
+                              total: row.total,
+                            ),
+                            _SessionRow() => _SessionTile(
+                              session: row.session,
+                              onDelete: () => _confirmDelete(row.session.id!),
+                            ),
+                          };
+                        },
+                      ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -144,101 +183,164 @@ class _WeekBars extends StatelessWidget {
   final List<DayTotal> totals;
 
   static const _weekdayInitials = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+  static const _weekdayNames = [
+    'Monday',
+    'Tuesday',
+    'Wednesday',
+    'Thursday',
+    'Friday',
+    'Saturday',
+    'Sunday',
+  ];
 
   static const _maxBarHeight = 48.0;
   static const _stubHeight = 2.0;
 
+  /// What TalkBack reads for one bar: the full weekday and the day total,
+  /// because the single-letter initial and the bar height carry nothing
+  /// spoken.
+  String _dayLabel(DayTotal total) {
+    final weekday = _weekdayNames[DateTime.parse(total.date).weekday - 1];
+    return total.seconds == 0
+        ? '$weekday, no holds'
+        : '$weekday, ${_spokenDuration(total.seconds)}';
+  }
+
+  static String _spokenDuration(int seconds) {
+    final minutes = seconds ~/ 60;
+    final rest = seconds % 60;
+    final parts = <String>[
+      if (minutes > 0) '$minutes ${minutes == 1 ? 'minute' : 'minutes'}',
+      if (rest > 0) '$rest ${rest == 1 ? 'second' : 'seconds'}',
+    ];
+    return parts.isEmpty ? '0 seconds' : parts.join(' ');
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final maxSeconds =
-        totals.fold<int>(0, (m, t) => t.seconds > m ? t.seconds : m);
-    return Row(
-      key: const Key('day-bars'),
-      crossAxisAlignment: CrossAxisAlignment.end,
-      // A fixed track: zero-height bars are not laid out at all, so every
-      // day needs room for its tallest possible bar plus the label.
-      children: [
-        for (var i = 0; i < totals.length; i++)
-          Expanded(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Pins the column height so a short bar still occupies its
-                // slot instead of collapsing the row.
-                SizedBox(
-                  height: _maxBarHeight,
-                  child: Align(
-                    alignment: Alignment.bottomCenter,
-                    child: Container(
-                      key: const Key('day-bar'),
-                      height: totals[i].seconds == 0
-                          ? _stubHeight
-                          // Seconds, never minutes: a 40 s hold must still
-                          // draw a bar.
-                          : (_maxBarHeight *
-                                  totals[i].seconds /
-                                  (maxSeconds == 0 ? 1 : maxSeconds))
-                              .clamp(4, _maxBarHeight),
-                      margin: const EdgeInsets.symmetric(horizontal: 4),
-                      decoration: BoxDecoration(
-                        color: totals[i].seconds == 0
-                            ? theme.colorScheme.outlineVariant
-                            : theme.colorScheme.primary,
-                        borderRadius: const BorderRadius.vertical(
-                          top: Radius.circular(4),
+    final maxSeconds = totals.fold<int>(
+      0,
+      (m, t) => t.seconds > m ? t.seconds : m,
+    );
+    return Semantics(
+      label: 'Last 7 days',
+      container: true,
+      child: Row(
+        key: const Key('day-bars'),
+        crossAxisAlignment: CrossAxisAlignment.end,
+        // A fixed track: zero-height bars are not laid out at all, so every
+        // day needs room for its tallest possible bar plus the label.
+        children: [
+          for (var i = 0; i < totals.length; i++)
+            Expanded(
+              child: Semantics(
+                label: _dayLabel(totals[i]),
+                container: true,
+                excludeSemantics: true,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Pins the column height so a short bar still occupies
+                    // its slot instead of collapsing the row.
+                    SizedBox(
+                      height: _maxBarHeight,
+                      child: Align(
+                        alignment: Alignment.bottomCenter,
+                        child: Container(
+                          key: const Key('day-bar'),
+                          height: totals[i].seconds == 0
+                              ? _stubHeight
+                              // Seconds, never minutes: a 40 s hold must
+                              // still draw a bar.
+                              : (_maxBarHeight *
+                                        totals[i].seconds /
+                                        (maxSeconds == 0 ? 1 : maxSeconds))
+                                    .clamp(4, _maxBarHeight),
+                          margin: const EdgeInsets.symmetric(horizontal: 4),
+                          decoration: BoxDecoration(
+                            color: totals[i].seconds == 0
+                                ? theme.colorScheme.outlineVariant
+                                : theme.colorScheme.primary,
+                            borderRadius: const BorderRadius.vertical(
+                              top: Radius.circular(4),
+                            ),
+                          ),
                         ),
                       ),
                     ),
-                  ),
+                    const SizedBox(height: 6),
+                    Text(
+                      _weekdayInitials[DateTime.parse(totals[i].date).weekday -
+                          1],
+                      style: theme.textTheme.labelSmall,
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  _weekdayInitials[
-                      DateTime.parse(totals[i].date).weekday - 1],
-                  style: theme.textTheme.labelSmall,
-                ),
-              ],
+              ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
   }
 }
 
-class _DayGroup extends StatelessWidget {
-  const _DayGroup({
-    required this.date,
-    required this.sessions,
-    required this.onLongPress,
-  });
+/// One virtualised history row: either a day header or a single hold.
+sealed class _HistoryRow {
+  const _HistoryRow();
+}
+
+class _DayHeaderRow extends _HistoryRow {
+  const _DayHeaderRow({required this.date, required this.total});
 
   final String date;
-  final List<Session> sessions;
-  final void Function(int id) onLongPress;
+  final int total;
+}
+
+class _SessionRow extends _HistoryRow {
+  const _SessionRow(this.session);
+
+  final Session session;
+}
+
+class _DayHeader extends StatelessWidget {
+  const _DayHeader({required this.date, required this.total});
+
+  final String date;
+  final int total;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final total = sessions.fold<int>(0, (sum, s) => sum + s.seconds);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-          child: Text(
-            '$date - ${formatDuration(total)}',
-            style: theme.textTheme.titleSmall,
-          ),
-        ),
-        for (final s in sessions)
-          ListTile(
-            dense: true,
-            leading: const Icon(Icons.self_improvement),
-            title: Text(formatDuration(s.seconds)),
-            onLongPress: () => onLongPress(s.id!),
-          ),
-      ],
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+      child: Text(
+        '$date - ${formatDuration(total)}',
+        style: theme.textTheme.titleSmall,
+      ),
+    );
+  }
+}
+
+class _SessionTile extends StatelessWidget {
+  const _SessionTile({required this.session, required this.onDelete});
+
+  final Session session;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      dense: true,
+      leading: const Icon(Icons.self_improvement),
+      title: Text(formatDuration(session.seconds)),
+      onLongPress: onDelete,
+      // Long-press still works, but deletion is no longer hidden behind it.
+      trailing: IconButton(
+        tooltip: 'Delete hold',
+        onPressed: onDelete,
+        icon: const Icon(Icons.delete_outline, color: MabuTheme.muted),
+      ),
     );
   }
 }

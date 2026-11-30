@@ -1,3 +1,6 @@
+# Local Claude Code settings (machine-specific hooks/permissions)
+.claude/settings.local.json
+
 # Miscellaneous
 *.class
 *.log
@@ -48,3 +51,7 @@ app.*.map.json
 .widget_preview/
 
 /.superpowers/*.png
+
+# Local coding-agent tooling (installed skills, audit reports)
+.claude/
+.impeccable/

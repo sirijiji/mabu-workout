@@ -62,7 +62,10 @@ void main() {
 
   test('bestSeconds picks max', () async {
     final now = DateTime.now();
-    await repo.insert(seconds: 60, startedAt: now.subtract(const Duration(days: 1)));
+    await repo.insert(
+      seconds: 60,
+      startedAt: now.subtract(const Duration(days: 1)),
+    );
     await repo.insert(seconds: 90, startedAt: now);
     expect(await repo.bestSeconds(), 90);
   });

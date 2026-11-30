@@ -40,8 +40,8 @@ void main() {
     );
   }
 
-  testWidgets('splash shows the mark on the night background',
-      (tester) async {
+  testWidgets('splash shows the mark on the night background', (tester) async {
+    usePhoneSize(tester);
     await tester.pumpWidget(await buildApp());
     await tester.pump();
     // Splash-only widgets: the trailing tagline and the mark's own Scaffold.
@@ -50,21 +50,23 @@ void main() {
     expect(scaffold.backgroundColor, MabuTheme.bg);
     expect(find.byType(NavigationBar), findsNothing);
 
-    // Let the 2 s preload timer finish so the test ends with no pending work.
+    // Let the minimum splash beat finish so the test ends with no pending work.
     await tester.pump(const Duration(seconds: 3));
     await tester.pumpAndSettle();
   });
 
-  testWidgets('splash holds for a full 2 s, then replaces itself',
-      (tester) async {
+  testWidgets('splash holds for its minimum beat, then replaces itself', (
+    tester,
+  ) async {
+    usePhoneSize(tester);
     await tester.pumpWidget(await buildApp());
-    await tester.pump(const Duration(milliseconds: 1900));
-    // Still on the splash just before the two-second mark.
+    await tester.pump(const Duration(milliseconds: 650));
+    // Still on the splash just before the 700 ms mark.
     expect(find.text('Mabu Workout'), findsOneWidget);
     expect(find.byType(SplashScreen), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
 
-    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump(const Duration(milliseconds: 100));
     await tester.pumpAndSettle();
 
     expect(find.byType(NavigationBar), findsOneWidget);
@@ -74,8 +76,10 @@ void main() {
     expect(find.text('Mabu Workout'), findsNothing);
   });
 
-  testWidgets('a busy database delays the shell but never crashes',
-      (tester) async {
+  testWidgets('a busy database delays the shell but never crashes', (
+    tester,
+  ) async {
+    usePhoneSize(tester);
     // The DB is opened and queried before the shell appears.
     await repo.insert(seconds: 42, startedAt: clock.now);
 
@@ -90,8 +94,32 @@ void main() {
     expect(find.text('0:42'), findsWidgets);
   });
 
-  testWidgets('the Android back button is the system pop route',
-      (tester) async {
+  testWidgets('a failed database open offers a retry, not an endless splash', (
+    tester,
+  ) async {
+    usePhoneSize(tester);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: MabuTheme.dark,
+        home: SplashScreen(
+          repo: repo,
+          onReady: const SizedBox(),
+          prepare: () async => throw Exception('database unavailable'),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 800));
+    await tester.pumpAndSettle();
+
+    expect(find.text("Couldn't open your history."), findsOneWidget);
+    expect(find.text('Retry'), findsOneWidget);
+    expect(find.byType(SplashScreen), findsOneWidget);
+  });
+
+  testWidgets('the Android back button is the system pop route', (
+    tester,
+  ) async {
+    usePhoneSize(tester);
     await tester.pumpWidget(await buildApp());
     await tester.pump(const Duration(seconds: 3));
     await tester.pumpAndSettle();
@@ -103,12 +131,12 @@ void main() {
     Object? reply;
     final handled = await tester.binding.defaultBinaryMessenger
         .handlePlatformMessage(
-      SystemChannels.navigation.name,
-      SystemChannels.navigation.codec.encodeMethodCall(
-        const MethodCall('popRoute'),
-      ),
-      (data) => reply = data,
-    );
+          SystemChannels.navigation.name,
+          SystemChannels.navigation.codec.encodeMethodCall(
+            const MethodCall('popRoute'),
+          ),
+          (data) => reply = data,
+        );
     await tester.pumpAndSettle();
 
     expect(handled, isNotNull, reason: 'the engine gets a reply');

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../data/session_repository.dart';
@@ -10,12 +12,7 @@ import 'timer_screen.dart';
 /// Train tab: personal best, streak, today's total, and the start button.
 /// Stats reload whenever the timer route pops.
 class TrainScreen extends StatefulWidget {
-  const TrainScreen({
-    super.key,
-    required this.repo,
-    this.clock,
-    this.wakelock,
-  });
+  const TrainScreen({super.key, required this.repo, this.clock, this.wakelock});
 
   final SessionRepository repo;
 
@@ -77,7 +74,11 @@ class _TrainScreenState extends State<TrainScreen> {
           duration: const Duration(seconds: 3),
           content: Row(
             children: [
-              const Icon(Icons.check_circle, color: MabuTheme.success, size: 20),
+              const Icon(
+                Icons.check_circle,
+                color: MabuTheme.success,
+                size: 20,
+              ),
               const SizedBox(width: 10),
               Text('Saved ${formatDuration(saved.seconds)} hold'),
             ],
@@ -93,22 +94,23 @@ class _TrainScreenState extends State<TrainScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              '馬步',
-              style: theme.textTheme.displayLarge?.copyWith(
-                fontSize: 72,
-                color: theme.colorScheme.primary,
-                fontFamilyFallback: MabuTheme.cjkFallback,
-              ),
-            ),
-            const SizedBox(height: 8),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          const padding = 24.0;
+          final compact = constraints.maxHeight < 560;
+          // In a short window at a large text scale the decorative mark would
+          // push the stat row into a clipped scroll. It yields so the numbers
+          // and the action both stay on the first paint.
+          final showMark =
+              !compact || MediaQuery.textScalerOf(context).scale(1) <= 1.3;
+          final practice = <Widget>[
+            if (showMark) ...[
+              const Text('馬步', style: MabuTheme.markStyle),
+              const SizedBox(height: 8),
+            ],
             Text(
               'Hold your horse stance',
+              textAlign: TextAlign.center,
               style: theme.textTheme.bodyLarge?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
                 letterSpacing: 0.3,
@@ -118,10 +120,7 @@ class _TrainScreenState extends State<TrainScreen> {
             Row(
               children: [
                 Expanded(
-                  child: _StatCard(
-                    label: 'Best',
-                    value: formatDuration(_best),
-                  ),
+                  child: _StatCard(label: 'Best', value: formatDuration(_best)),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -140,55 +139,122 @@ class _TrainScreenState extends State<TrainScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 48),
-            Container(
-              width: double.infinity,
-              height: 64,
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [MabuTheme.primary, Color(0xFFEA580C)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(32),
-                boxShadow: [
-                  BoxShadow(
-                    color: MabuTheme.primary.withValues(alpha: 0.35),
-                    blurRadius: 28,
-                    offset: const Offset(0, 10),
-                  ),
-                ],
+          ];
+          final cta = Container(
+            width: double.infinity,
+            height: 64,
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [MabuTheme.primary, MabuTheme.emberDeep],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
               ),
-              child: FilledButton(
-                onPressed: _startHold,
-                style: FilledButton.styleFrom(
-                  backgroundColor: Colors.transparent,
-                  shadowColor: Colors.transparent,
-                  foregroundColor: MabuTheme.onPrimary,
+              borderRadius: BorderRadius.circular(32),
+              boxShadow: [
+                BoxShadow(
+                  color: MabuTheme.primary.withValues(alpha: 0.35),
+                  blurRadius: 28,
+                  offset: const Offset(0, 10),
                 ),
-                child: const Text(
-                  'START HOLD',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.2,
+              ],
+            ),
+            child: FilledButton(
+              onPressed: _startHold,
+              style: FilledButton.styleFrom(
+                backgroundColor: Colors.transparent,
+                shadowColor: Colors.transparent,
+                foregroundColor: MabuTheme.onPrimary,
+              ),
+              child: const Text('START HOLD', style: MabuTheme.actionStyle),
+            ),
+          );
+
+          // A short window at a large font scale cannot hold both the practice
+          // and the action. Pin START HOLD to the bottom and let the practice
+          // scroll above it; taller windows keep the centred column.
+          if (compact) {
+            return Column(
+              children: [
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (context, scroll) => SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(
+                        padding,
+                        padding,
+                        padding,
+                        0,
+                      ),
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          minHeight: math.max(0, scroll.maxHeight - padding),
+                        ),
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(
+                              maxWidth: MabuTheme.columnMaxWidth,
+                            ),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: practice,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    padding,
+                    16,
+                    padding,
+                    padding,
+                  ),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        maxWidth: MabuTheme.columnMaxWidth,
+                      ),
+                      child: cta,
+                    ),
+                  ),
+                ),
+              ],
+            );
+          }
+
+          // The practice is centred, and a 2.0 text scale on a tall phone
+          // scrolls as a whole instead of clipping the START HOLD button.
+          return SingleChildScrollView(
+            padding: const EdgeInsets.all(padding),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: math.max(0, constraints.maxHeight - padding * 2),
+              ),
+              child: IntrinsicHeight(
+                child: Center(
+                  child: ConstrainedBox(
+                    // Tablets get a readable column, not a stretched phone.
+                    constraints: const BoxConstraints(
+                      maxWidth: MabuTheme.columnMaxWidth,
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [...practice, const SizedBox(height: 48), cta],
+                    ),
                   ),
                 ),
               ),
             ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }
 }
 
 class _StatCard extends StatelessWidget {
-  const _StatCard({
-    required this.label,
-    required this.value,
-    this.valueColor,
-  });
+  const _StatCard({required this.label, required this.value, this.valueColor});
 
   final String label;
   final String value;
@@ -203,11 +269,16 @@ class _StatCard extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
         child: Column(
           children: [
-            Text(
-              value,
-              style: theme.textTheme.titleLarge?.copyWith(
-                fontSize: 26,
-                color: valueColor ?? theme.colorScheme.primary,
+            // A large font scale cannot widen three cards, so the numeral
+            // shrinks to the card rather than overflowing it.
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                value,
+                maxLines: 1,
+                style: MabuTheme.titleStyle.copyWith(
+                  color: valueColor ?? theme.colorScheme.primary,
+                ),
               ),
             ),
             const SizedBox(height: 4),
