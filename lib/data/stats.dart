@@ -26,7 +26,9 @@ String formatDate(DateTime d) {
 /// yesterday (if it doesn't — the streak isn't broken until the day ends).
 int computeStreak(Set<String> dates, DateTime today) {
   if (dates.isEmpty) return 0;
-  var day = dates.contains(formatDate(today)) ? today : today.subtract(const Duration(days: 1));
+  var day = dates.contains(formatDate(today))
+      ? today
+      : today.subtract(const Duration(days: 1));
   var streak = 0;
   while (dates.contains(formatDate(day))) {
     streak++;

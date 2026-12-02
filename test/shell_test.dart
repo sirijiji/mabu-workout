@@ -17,6 +17,7 @@ void main() {
   });
 
   testWidgets('splash navigates to shell after preload', (tester) async {
+    usePhoneSize(tester);
     final repo = SessionRepository(AppDatabase());
     final built = await makeTestController();
     await tester.pumpWidget(
@@ -41,10 +42,13 @@ void main() {
   });
 
   testWidgets('bottom tab switches page', (tester) async {
+    usePhoneSize(tester);
     final repo = SessionRepository(AppDatabase());
     final built = await makeTestController();
     await tester.pumpWidget(
-      MaterialApp(home: ShellScreen(repo: repo, controller: built.controller)),
+      MaterialApp(
+        home: ShellScreen(repo: repo, controller: built.controller),
+      ),
     );
     expect(
       find.descendant(
@@ -59,10 +63,13 @@ void main() {
   });
 
   testWidgets('tabs live-refresh when a hold is saved', (tester) async {
+    usePhoneSize(tester);
     final repo = SessionRepository(AppDatabase());
     final built = await makeTestController();
     await tester.pumpWidget(
-      MaterialApp(home: ShellScreen(repo: repo, controller: built.controller)),
+      MaterialApp(
+        home: ShellScreen(repo: repo, controller: built.controller),
+      ),
     );
     expect(find.text('0 days'), findsOneWidget);
 
@@ -75,7 +82,61 @@ void main() {
     // ...and History shows the row.
     await tester.tap(find.byIcon(Icons.history));
     await tester.pumpAndSettle();
-    expect(find.text('1:00'), findsOneWidget);
-    expect(find.text('No holds yet. Hold your first mabu!'), findsNothing);
+    expect(
+      find.descendant(of: find.byType(ListTile), matching: find.text('1:00')),
+      findsOneWidget,
+    );
+    expect(find.text('No holds yet.'), findsNothing);
+  });
+
+  testWidgets('empty history offers a start action that switches to Train', (
+    tester,
+  ) async {
+    usePhoneSize(tester);
+    final repo = SessionRepository(AppDatabase());
+    final built = await makeTestController();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ShellScreen(repo: repo, controller: built.controller),
+      ),
+    );
+
+    await tester.tap(find.byIcon(Icons.history));
+    await tester.pumpAndSettle();
+    expect(find.text('Start a hold'), findsOneWidget);
+
+    await tester.tap(find.text('Start a hold'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.descendant(
+        of: find.byType(IndexedStack),
+        matching: find.text('START HOLD'),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('expanded windows get a navigation rail, not a bottom bar', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1024, 768);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final repo = SessionRepository(AppDatabase());
+    final built = await makeTestController();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ShellScreen(repo: repo, controller: built.controller),
+      ),
+    );
+
+    expect(find.byType(NavigationRail), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+
+    await tester.tap(find.byIcon(Icons.history));
+    await tester.pumpAndSettle();
+    expect(find.text('History'), findsWidgets);
   });
 }

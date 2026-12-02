@@ -30,45 +30,112 @@ class SettingsScreen extends StatelessWidget {
       ),
     );
     if (picked == null) return;
-    await controller.setTime(picked.hour, picked.minute);
+    final ok = await controller.setTime(picked.hour, picked.minute);
+    if (!ok && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            "Couldn't update the reminder time. The old time is still set.",
+          ),
+        ),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return SafeArea(
-      child: ListenableBuilder(
-        listenable: controller,
-        builder: (context, _) {
-          return ListView(
-            children: [
-              SwitchListTile(
-                title: const Text('Daily reminder'),
-                subtitle: Text(
-                  'A nudge to hold your 馬步',
-                  style: TextStyle(fontFamilyFallback: MabuTheme.cjkFallback),
-                ),
-                value: controller.reminderEnabled,
-                onChanged: (value) async {
-                  final ok = await controller.setEnabled(value);
-                  if (!ok && context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Notification permission denied'),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            maxWidth: MabuTheme.contentMaxWidth,
+          ),
+          child: ListenableBuilder(
+            listenable: controller,
+            builder: (context, _) {
+              return ListView(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 20, 24, 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Semantics(
+                          header: true,
+                          child: const Text(
+                            'Settings',
+                            style: MabuTheme.headlineStyle,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Container(
+                          width: 28,
+                          height: 2,
+                          color: MabuTheme.cinnabar,
+                        ),
+                      ],
+                    ),
+                  ),
+                  // Ruled rows: hairlines separate the settings, no cards.
+                  Container(
+                    decoration: const BoxDecoration(
+                      border: Border(
+                        top: BorderSide(color: MabuTheme.border),
+                        bottom: BorderSide(color: MabuTheme.border),
                       ),
-                    );
-                  }
-                },
-              ),
-              if (controller.reminderEnabled)
-                ListTile(
-                  leading: const Icon(Icons.alarm),
-                  title: const Text('Reminder time'),
-                  trailing: Text(_timeLabel),
-                  onTap: () => _pickTime(context),
-                ),
-            ],
-          );
-        },
+                    ),
+                    child: SwitchListTile(
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 24,
+                        vertical: 4,
+                      ),
+                      title: const Text('Daily reminder'),
+                      subtitle: Text(
+                        'A nudge to hold your 馬步',
+                        style: TextStyle(
+                          fontFamily: MabuTheme.sans,
+                          fontFamilyFallback: MabuTheme.cjkFallback,
+                          color: MabuTheme.muted,
+                        ),
+                      ),
+                      value: controller.reminderEnabled,
+                      onChanged: (value) async {
+                        final ok = await controller.setEnabled(value);
+                        if (!ok && context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Notification permission denied'),
+                            ),
+                          );
+                        }
+                      },
+                    ),
+                  ),
+                  if (controller.reminderEnabled)
+                    ListTile(
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 24,
+                        vertical: 4,
+                      ),
+                      leading: const Icon(Icons.alarm),
+                      title: const Text('Reminder time'),
+                      trailing: Text(
+                        _timeLabel,
+                        style: const TextStyle(
+                          fontFamily: MabuTheme.serif,
+                          fontSize: 20,
+                          fontWeight: FontWeight.w600,
+                          color: MabuTheme.text,
+                          fontFeatures: [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                      onTap: () => _pickTime(context),
+                    ),
+                ],
+              );
+            },
+          ),
+        ),
       ),
     );
   }

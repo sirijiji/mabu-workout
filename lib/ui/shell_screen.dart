@@ -5,6 +5,7 @@ import '../services/settings_controller.dart';
 import '../services/wakelock_service.dart';
 import 'history_screen.dart';
 import 'settings_screen.dart';
+import 'theme.dart';
 import 'train_screen.dart';
 
 /// Bottom-navigation shell: Train / History / Settings over an IndexedStack,
@@ -33,33 +34,85 @@ class ShellScreen extends StatefulWidget {
 class _ShellScreenState extends State<ShellScreen> {
   int _index = 0;
 
+  static const _destinations = [
+    NavigationDestination(icon: Icon(Icons.accessibility_new), label: 'Train'),
+    NavigationDestination(icon: Icon(Icons.history), label: 'History'),
+    NavigationDestination(icon: Icon(Icons.settings), label: 'Settings'),
+  ];
+
+  static const _railDestinations = [
+    NavigationRailDestination(
+      icon: Icon(Icons.accessibility_new),
+      label: Text('Train'),
+    ),
+    NavigationRailDestination(
+      icon: Icon(Icons.history),
+      label: Text('History'),
+    ),
+    NavigationRailDestination(
+      icon: Icon(Icons.settings),
+      label: Text('Settings'),
+    ),
+  ];
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: IndexedStack(
-        index: _index,
-        children: [
-          TrainScreen(
-            repo: widget.repo,
-            clock: widget.clock,
-            wakelock: widget.wakelock,
+    final body = IndexedStack(
+      index: _index,
+      children: [
+        TrainScreen(
+          repo: widget.repo,
+          clock: widget.clock,
+          wakelock: widget.wakelock,
+        ),
+        HistoryScreen(
+          repo: widget.repo,
+          // An empty ledger sends the user somewhere useful instead of
+          // leaving them on a dead page.
+          onStart: () => setState(() => _index = 0),
+        ),
+        SettingsScreen(controller: widget.controller),
+      ],
+    );
+    // Android's expanded window size class: a rail, not a stretched phone
+    // bottom bar. Multi-window and folded foldables fall back to the bar on
+    // their own, because the breakpoint follows the window, not the device.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 600) {
+          return Scaffold(
+            body: body,
+            // The bar meets the page on a hairline, not a shadow.
+            bottomNavigationBar: DecoratedBox(
+              decoration: const BoxDecoration(
+                border: Border(top: BorderSide(color: MabuTheme.border)),
+              ),
+              child: NavigationBar(
+                selectedIndex: _index,
+                onDestinationSelected: (i) => setState(() => _index = i),
+                destinations: _destinations,
+              ),
+            ),
+          );
+        }
+        return Scaffold(
+          body: Row(
+            children: [
+              SafeArea(
+                right: false,
+                child: NavigationRail(
+                  selectedIndex: _index,
+                  onDestinationSelected: (i) => setState(() => _index = i),
+                  labelType: NavigationRailLabelType.all,
+                  destinations: _railDestinations,
+                ),
+              ),
+              const VerticalDivider(width: 1),
+              Expanded(child: body),
+            ],
           ),
-          HistoryScreen(repo: widget.repo),
-          SettingsScreen(controller: widget.controller),
-        ],
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.self_improvement),
-            label: 'Train',
-          ),
-          NavigationDestination(icon: Icon(Icons.history), label: 'History'),
-          NavigationDestination(icon: Icon(Icons.settings), label: 'Settings'),
-        ],
-      ),
+        );
+      },
     );
   }
 }

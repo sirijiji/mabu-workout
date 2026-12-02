@@ -18,9 +18,9 @@ class SettingsController extends ChangeNotifier {
   int _minute;
 
   SettingsController({required this.reminder, required this.prefs})
-      : _enabled = prefs.getBool(_kEnabled) ?? false,
-        _hour = prefs.getInt(_kHour) ?? 18,
-        _minute = prefs.getInt(_kMinute) ?? 0;
+    : _enabled = prefs.getBool(_kEnabled) ?? false,
+      _hour = prefs.getInt(_kHour) ?? 18,
+      _minute = prefs.getInt(_kMinute) ?? 0;
 
   bool get reminderEnabled => _enabled;
   int get reminderHour => _hour;
@@ -63,21 +63,36 @@ class SettingsController extends ChangeNotifier {
     return true;
   }
 
-  /// Persist a new reminder time and reschedule only when enabled.
-  Future<void> setTime(int hour, int minute) async {
-    _hour = hour;
-    _minute = minute;
-    await prefs.setInt(_kHour, hour);
-    await prefs.setInt(_kMinute, minute);
+  /// Persist a new reminder time and reschedule when enabled. Returns false
+  /// when the plugin refused: the old time and the old alarm stay in place,
+  /// so the screen never shows a time the phone is not actually using.
+  Future<bool> setTime(int hour, int minute) async {
     if (_enabled) {
       try {
         await reminder.scheduleDaily(hour, minute);
       } catch (_) {
-        // Keep the switch and the time: the next successful schedule (or an
-        // app restart) picks the new time up.
+        return false;
       }
     }
+    _hour = hour;
+    _minute = minute;
+    await prefs.setInt(_kHour, hour);
+    await prefs.setInt(_kMinute, minute);
     notifyListeners();
+    return true;
+  }
+
+  /// Re-arms an enabled reminder at launch. The OS drops scheduled alarms on
+  /// reboot or update; a failure keeps the stored setting so the next launch
+  /// tries again. Returns false when the plugin refused.
+  Future<bool> reconcile() async {
+    if (!_enabled) return true;
+    try {
+      await reminder.scheduleDaily(_hour, _minute);
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   Future<void> _persistEnabled(bool value) async {

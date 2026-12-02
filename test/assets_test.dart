@@ -42,18 +42,25 @@ void main() {
       for (final family in fonts) (family as Map)['family'] as String,
     };
 
-    expect(families, containsAll(['Barlow', 'BarlowCondensed', 'MabuCJK']));
-    // Barlow must be loaded before MabuCJK so digits never fall back.
-    expect(families.toList().indexOf('MabuCJK'), greaterThan(families.toList().indexOf('Barlow')));
+    expect(families, containsAll(['SourceSerif4', 'NotoSans', 'MabuCJK']));
+    // The Latin families load before the CJK subset, and the seal's fallback
+    // chain ends in MabuCJK so 馬步 never renders as tofu.
+    expect(
+      families.toList().indexOf('MabuCJK'),
+      greaterThan(families.toList().indexOf('SourceSerif4')),
+    );
   });
 
-  testWidgets('the 馬步 mark asks for a font that has those glyphs',
-      (tester) async {
+  testWidgets('the 馬步 mark asks for a font that has those glyphs', (
+    tester,
+  ) async {
     final repo = SessionRepository(AppDatabase());
-    await tester.pumpWidget(MaterialApp(
-      theme: MabuTheme.dark,
-      home: SplashScreen(repo: repo, onReady: const SizedBox()),
-    ));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: MabuTheme.dark,
+        home: SplashScreen(repo: repo, onReady: const SizedBox()),
+      ),
+    );
     await tester.pump();
 
     final mark = tester.widget<Text>(find.text(_mabu));
@@ -72,7 +79,9 @@ void main() {
 Set<int> _cmapCodepoints(List<int> bytes) {
   int u16(int at) => (bytes[at] << 8) | bytes[at + 1];
   int u32(int at) =>
-      (bytes[at] << 24) | (bytes[at + 1] << 16) | (bytes[at + 2] << 8) |
+      (bytes[at] << 24) |
+      (bytes[at + 1] << 16) |
+      (bytes[at + 2] << 8) |
       bytes[at + 3];
 
   final numTables = u16(4);

@@ -27,8 +27,10 @@ class ReminderServiceImpl implements ReminderService {
     if (_initialized) return;
     tzdata.initializeTimeZones();
     await _plugin.initialize(
-      const InitializationSettings(
-        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+      settings: const InitializationSettings(
+        // A monochrome drawable, not the adaptive launcher icon: Android tints
+        // notification small icons to one silhouette.
+        android: AndroidInitializationSettings('ic_stat_mabu'),
       ),
     );
     _initialized = true;
@@ -37,8 +39,10 @@ class ReminderServiceImpl implements ReminderService {
   @override
   Future<bool> requestPermission() async {
     await _ensureInit();
-    final android = _plugin.resolvePlatformSpecificImplementation<
-        AndroidFlutterLocalNotificationsPlugin>();
+    final android = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
     final granted = await android?.requestNotificationsPermission();
     return granted ?? true;
   }
@@ -47,27 +51,32 @@ class ReminderServiceImpl implements ReminderService {
   Future<void> scheduleDaily(int hour, int minute) async {
     await _ensureInit();
     final now = tz.TZDateTime.now(tz.local);
-    var when =
-        tz.TZDateTime(tz.local, now.year, now.month, now.day, hour, minute);
+    var when = tz.TZDateTime(
+      tz.local,
+      now.year,
+      now.month,
+      now.day,
+      hour,
+      minute,
+    );
     if (!when.isAfter(now)) {
       when = when.add(const Duration(days: 1));
     }
     await _plugin.zonedSchedule(
-      reminderNotificationId,
-      'Mabu Workout',
-      'Time to train your 馬步 today.',
-      when,
-      const NotificationDetails(
+      id: reminderNotificationId,
+      title: 'Mabu Workout',
+      body: 'Time to train your 馬步 today.',
+      scheduledDate: when,
+      notificationDetails: const NotificationDetails(
         android: AndroidNotificationDetails(
           'mabu_reminder',
           'Daily reminder',
           channelDescription: 'Daily mabu training reminder',
+          icon: 'ic_stat_mabu',
           importance: Importance.defaultImportance,
         ),
       ),
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-      uiLocalNotificationDateInterpretation:
-          UILocalNotificationDateInterpretation.absoluteTime,
       matchDateTimeComponents: DateTimeComponents.time,
     );
   }
@@ -75,6 +84,6 @@ class ReminderServiceImpl implements ReminderService {
   @override
   Future<void> cancel() async {
     await _ensureInit();
-    await _plugin.cancel(reminderNotificationId);
+    await _plugin.cancel(id: reminderNotificationId);
   }
 }

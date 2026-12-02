@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mabu_workout/data/app_database.dart';
 import 'package:mabu_workout/data/session_repository.dart';
@@ -11,22 +12,23 @@ import 'support/fakes.dart';
 /// The main readout widget: the hold duration (with the ring) once the hold
 /// runs, the countdown otherwise — a single key for both phases.
 Finder mainReadout({String? text}) => find.byWidgetPredicate(
-      (w) => w is Text && w.key == const Key('main-readout') && (text == null || w.data == text),
-    );
+  (w) =>
+      w is Text &&
+      w.key == const Key('main-readout') &&
+      (text == null || w.data == text),
+);
 
 /// Drives the ring: the progress ring while holding, the countdown ring while
 /// getting ready.
 CircularProgressIndicator ring(WidgetTester tester) => tester
     .widget<CircularProgressIndicator>(find.byType(CircularProgressIndicator));
 
-const _green = Color(0xFF22C55E);
+/// Celadon, the earned-record glaze.
+const _green = MabuTheme.celadon;
 
 /// The ring colour settles on the target once the transition completes.
-Matcher ringColour(Color colour) => isA<Color>().having(
-      (c) => c.toARGB32(),
-      'argb',
-      colour.toARGB32(),
-    );
+Matcher ringColour(Color colour) =>
+    isA<Color>().having((c) => c.toARGB32(), 'argb', colour.toARGB32());
 
 void main() {
   setUpAll(() {
@@ -119,7 +121,9 @@ void main() {
     expect(await repo.allSessions(), isEmpty);
   });
 
-  testWidgets('done freezes the hold — later time is not saved', (tester) async {
+  testWidgets('done freezes the hold — later time is not saved', (
+    tester,
+  ) async {
     await pumpTimer(tester);
     await advance(tester, const Duration(seconds: 5));
     await advance(tester, const Duration(minutes: 1, seconds: 1));
@@ -136,8 +140,9 @@ void main() {
     expect((await repo.allSessions()).single.seconds, 61);
   });
 
-  testWidgets('system back while running asks before discarding',
-      (tester) async {
+  testWidgets('system back while running asks before discarding', (
+    tester,
+  ) async {
     await pumpTimer(tester);
     await advance(tester, const Duration(seconds: 5));
 
@@ -148,8 +153,9 @@ void main() {
     expect(await repo.allSessions(), isEmpty);
   });
 
-  testWidgets('back during the countdown leaves without asking',
-      (tester) async {
+  testWidgets('back during the countdown leaves without asking', (
+    tester,
+  ) async {
     await pumpTimer(tester);
     expect(find.textContaining('Get into your'), findsOneWidget);
 
@@ -160,7 +166,9 @@ void main() {
     expect(await repo.allSessions(), isEmpty);
   });
 
-  testWidgets('countdown ticks 5, 4, 3, 2 then starts the hold', (tester) async {
+  testWidgets('countdown ticks 5, 4, 3, 2 then starts the hold', (
+    tester,
+  ) async {
     await pumpTimer(tester);
     expect(find.text('5'), findsOneWidget);
 
@@ -180,8 +188,27 @@ void main() {
     expect(mainReadout(text: '0:30'), findsOneWidget);
   });
 
-  testWidgets('record state: ring turns green and NEW RECORD fades in',
-      (tester) async {
+  testWidgets('the countdown sits on the window centre line', (tester) async {
+    await pumpTimer(tester);
+
+    // The whole countdown block was left-aligned because its column
+    // shrink-wrapped to the widest child under the scroll view.
+    final screenCentre = tester.getCenter(find.byType(Scaffold)).dx;
+    expect(
+      tester.getCenter(find.text('Get into your 馬步')).dx,
+      closeTo(screenCentre, 1),
+    );
+    expect(
+      tester.getCenter(find.byType(CircularProgressIndicator)).dx,
+      closeTo(screenCentre, 1),
+    );
+    expect(tester.getCenter(mainReadout()).dx, closeTo(screenCentre, 1));
+    expect(tester.getCenter(find.text('Cancel')).dx, closeTo(screenCentre, 1));
+  });
+
+  testWidgets('record state: ring turns green and NEW RECORD fades in', (
+    tester,
+  ) async {
     final now = DateTime.now();
     await repo.insert(
       seconds: 30,
@@ -194,7 +221,7 @@ void main() {
 
     await advance(tester, const Duration(seconds: 15));
     expect(mainReadout(text: '0:15'), findsOneWidget);
-    expect(ring(tester).color, MabuTheme.primary);
+    expect(ring(tester).color, MabuTheme.cinnabar);
 
     await advanceSettled(tester, const Duration(seconds: 16));
     expect(mainReadout(text: '0:31'), findsOneWidget);
@@ -212,10 +239,11 @@ void main() {
     );
   });
 
-  testWidgets('first hold: the first second already sets a record',
-      (tester) async {
+  testWidgets('first hold: the first second already sets a record', (
+    tester,
+  ) async {
     await startHold(tester);
-    expect(ring(tester).color, MabuTheme.primary);
+    expect(ring(tester).color, MabuTheme.cinnabar);
 
     await advanceSettled(tester, const Duration(seconds: 1));
     expect(ring(tester).color, ringColour(_green));
@@ -233,7 +261,7 @@ void main() {
 
     // 0:20 is not "more than 20": the ring stays ember, the label hidden.
     expect(mainReadout(text: '0:20'), findsOneWidget);
-    expect(ring(tester).color, MabuTheme.primary);
+    expect(ring(tester).color, MabuTheme.cinnabar);
     final label = tester.widget<AnimatedOpacity>(
       find.ancestor(
         of: find.text('NEW RECORD'),
@@ -244,6 +272,50 @@ void main() {
 
     await advanceSettled(tester, const Duration(seconds: 1));
     expect(ring(tester).color, ringColour(_green));
+  });
+
+  testWidgets('the save dialog has no em-dash', (tester) async {
+    await startHold(tester);
+    await advance(tester, const Duration(seconds: 1));
+
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Hold 0:01. Save?'), findsOneWidget);
+  });
+
+  testWidgets('hold start and a new record cue the haptic channel', (
+    tester,
+  ) async {
+    final calls = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'HapticFeedback.vibrate') {
+          calls.add(call.arguments as String);
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+
+    await startHold(tester);
+    expect(calls, contains('HapticFeedbackType.selectionClick'));
+
+    await advance(tester, const Duration(seconds: 1));
+    expect(calls, contains('HapticFeedbackType.mediumImpact'));
+
+    // One cue per hold, not one per tick.
+    await advance(tester, const Duration(seconds: 4));
+    expect(
+      calls.where((c) => c == 'HapticFeedbackType.mediumImpact').length,
+      1,
+    );
   });
 
   testWidgets('sub-second hold saves as one second', (tester) async {
@@ -276,7 +348,9 @@ void main() {
     expect(await repo.allSessions(), isEmpty);
   });
 
-  testWidgets('a failed save keeps the hold and reports it', (tester) async {
+  testWidgets('a failed save reports it and the same hold can be retried', (
+    tester,
+  ) async {
     await startHold(tester);
     await advance(tester, const Duration(seconds: 30));
 
@@ -284,7 +358,8 @@ void main() {
     await tester.pumpAndSettle();
 
     // A broken schema stands in for any storage failure.
-    await (await repo.db.database).execute('DROP TABLE sessions');
+    final db = await repo.db.database;
+    await db.execute('DROP TABLE sessions');
 
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
@@ -292,6 +367,70 @@ void main() {
     expect(find.text("Couldn't save this hold. Try again."), findsOneWidget);
     // The timer is still on screen with the frozen hold, not popped.
     expect(mainReadout(text: '0:30'), findsOneWidget);
+
+    // Repair the schema: Done reopens the dialog for the frozen 0:30 and
+    // Save stores that value once.
+    await db.execute('''
+      CREATE TABLE sessions(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        date TEXT NOT NULL,
+        startedAt INTEGER NOT NULL,
+        seconds INTEGER NOT NULL
+      )
+    ''');
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('0:30'), findsWidgets);
+
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect((await repo.allSessions()).single.seconds, 30);
+  });
+
+  testWidgets('Remove animations collapses the decorative tweens', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(disableAnimations: true),
+          child: child!,
+        ),
+        home: TimerScreen(
+          repo: repo,
+          wakelock: wakelock,
+          clock: () => clock.now,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final countdownTween = tester.widget<TweenAnimationBuilder<double>>(
+      find.byType(TweenAnimationBuilder<double>),
+    );
+    expect(countdownTween.duration, Duration.zero);
+
+    clock.advance(const Duration(seconds: 5));
+    await tester.pump(const Duration(seconds: 5));
+
+    final recordFade = tester.widget<AnimatedOpacity>(
+      find.ancestor(
+        of: find.text('NEW RECORD'),
+        matching: find.byType(AnimatedOpacity),
+      ),
+    );
+    expect(recordFade.duration, Duration.zero);
+  });
+
+  testWidgets('the progress ring is labelled for screen readers', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await startHold(tester);
+
+    expect(find.bySemanticsLabel('First hold progress'), findsOneWidget);
+    semantics.dispose();
   });
 
   testWidgets('wakelock failure never interrupts the hold', (tester) async {

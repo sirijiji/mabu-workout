@@ -1,3 +1,6 @@
+import 'dart:ui';
+
+import 'package:flutter_test/flutter_test.dart';
 import 'package:mabu_workout/services/reminder_service.dart';
 import 'package:mabu_workout/services/settings_controller.dart';
 import 'package:mabu_workout/services/wakelock_service.dart';
@@ -52,6 +55,15 @@ class FakeWakelock implements WakelockService {
   Future<void> disable() async => disabledCalls++;
 }
 
+/// Compact-window test surface (360x640). The default 800x600 test surface is
+/// expanded width and gets the tablet rail, not the phone bottom bar.
+void usePhoneSize(WidgetTester tester) {
+  tester.view.physicalSize = const Size(360, 640);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+}
+
 /// Mutable clock the test advances explicitly — flutter_test fakes timers but
 /// not `DateTime.now()`, so time must enter widgets through injection.
 class FakeClock {
@@ -64,7 +76,7 @@ class FakeClock {
 
 /// SettingsController over empty mock prefs and a granting fake.
 Future<({SettingsController controller, FakeReminderService reminder})>
-    makeTestController({bool grant = true}) async {
+makeTestController({bool grant = true}) async {
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
   final reminder = FakeReminderService()..grant = grant;

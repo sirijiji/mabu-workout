@@ -14,15 +14,18 @@ START HOLD button opens the timer.
 **The timer** — a 5-second countdown ("Get into your 馬步") with a ring that
 drains away, then a drift-free count-up from the moment the hold really began.
 The ring fills against your personal best; the instant you pass it the ring
-turns green and a NEW RECORD badge fades in, so a record is noticed without
-being announced. Done freezes the duration and asks `Hold 1:23 — Save?`;
+turns celadon and a stamped NEW RECORD mark fades in, so a record is noticed
+without being announced. A short haptic marks the start of the hold and the
+first instant of a record. Done freezes the duration and asks `Hold 1:23. Save?`;
 Discard or the back gesture asks before throwing a hold away. The screen stays
 awake for the whole hold; if the OS refuses the wakelock the timer keeps
 running anyway.
 
 **History** — the last seven days as bars in seconds (a 40-second day is
-visible, not a sliver of a minute), then every hold grouped by day as
-`2026-11-27 - 4:30`. Long-press a row to delete it after a confirmation.
+visible, not a sliver of a minute), each day's total printed beneath its bar,
+then every hold grouped by day as `2026-11-27, 4:30 total`. Each row carries a
+visible delete icon, and long-press also deletes after a confirmation. A fresh
+install shows the chart and a short empty message with a Start a hold button.
 
 **Settings** — a daily reminder at a time you pick (18:00 by default). On
 Android 13+ the app asks for notification permission; if you refuse, the switch
@@ -33,22 +36,26 @@ Every hold is saved locally in SQLite. A streak counts consecutive days ending
 today — or ending yesterday, if you have not trained yet today, so the streak
 is never broken by the day still in progress.
 
-## Design — "Night Dojo"
+## Design — "The Lamplit Hall" (燈下武館)
 
 | Token | Value | Used for |
 |---|---|---|
-| base | `#0F172A` | screen background, native splash |
-| card | `#1F2937` | cards, dialogs, snackbars |
-| border | `#374151` | 1 px card and divider strokes |
-| ember | `#F97316` | primary action, ring, active nav item |
-| success | `#22C55E` | streak, record ring, saved check |
-| text / muted | `#F8FAFC` / `#CBD5E1` | body copy (both ≥ 4.5:1 on the base) |
+| ink | `#171310` | screen background, native launch, icon ground |
+| surface | `#221C16` | dialogs, snackbars, ring track |
+| hairline | `#3A3127` | 1 px rules, borders, dividers |
+| nav ink | `#12100C` | navigation bar and rail |
+| paper / muted | `#F2EADA` / `#B9AC97` | copy and labels (15.4:1 / 8.3:1 on ink) |
+| cinnabar | `#D65A3A` | seal, values, ring, the one filled action |
+| celadon | `#8FBF9F` | streak, record ring and stamp, saved check |
 
-Barlow Condensed carries the big numerals, Barlow the interface text, and a
-two-glyph subset of Noto Serif SC (`assets/fonts/MabuCJK-Subset.ttf`, 3.7 kB)
-draws 馬步 — see `assets/fonts/FONTS.md`. Cards are flat with 18 px corners and
-hairline borders, the CTA is a stadium pill with an ember gradient and glow, and
-nothing animates forever.
+Source Serif 4 carries the display, numerals and headings; Noto Sans carries
+interface copy and labels; a two-glyph subset of Noto Serif SC
+(`assets/fonts/MabuCJK-Subset.ttf`, 3.7 kB) draws 馬步, see
+`assets/fonts/FONTS.md`. The page is ruled with hairlines rather than carded,
+one filled cinnabar surface is allowed per screen, celadon is reserved for what
+is earned, and a tiled paper grain sits over the whole app. There are no
+shadows, gradients or glows, and nothing animates forever.
+`DESIGN.md` is the full system.
 
 ## Stack
 
@@ -100,9 +107,10 @@ and VIBRATE — nothing else.
 ## Layout
 
 ```
-android/app/src/main/res/    launch themes (navy, light + dark, v31 splash), icons
-assets/fonts/                Barlow, Barlow Condensed, MabuCJK subset + OFL licences
-assets/icon/                 source icon (ember 馬步 on the navy tile)
+android/app/src/main/res/    launch themes (ink, light + dark, v31 splash), icons
+assets/fonts/                Source Serif 4, Noto Sans, MabuCJK subset + OFL licences
+assets/icon/                 source icon (cinnabar seal with 馬 on the ink tile)
+assets/images/               tiled paper grain overlay
 lib/
   data/       app_database (schema, path), session_repository (CRUD + aggregates), stats (pure)
   models/     session

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Android 12+ draws the launch screen itself; the platform splash is the
-         night background with the launcher icon, matching the in-app splash.
+         ink ground with the launcher seal, matching the in-app splash.
          An explicit NoActionBar parent is required: the v31 default parent is
          a dark action-bar theme. -->
     <style name="LaunchTheme" parent="@android:style/Theme.Black.NoTitleBar">

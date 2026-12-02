@@ -48,13 +48,13 @@ void main() {
   test('setTime reschedules only when enabled', () async {
     final c = SettingsController(reminder: reminder, prefs: prefs);
 
-    await c.setTime(7, 30);
+    expect(await c.setTime(7, 30), isTrue);
     expect(reminder.scheduled, isEmpty);
     expect(prefs.getInt('reminder_hour'), 7);
     expect(prefs.getInt('reminder_minute'), 30);
 
     await c.setEnabled(true);
-    await c.setTime(6, 45);
+    expect(await c.setTime(6, 45), isTrue);
     expect(reminder.scheduled.last, (hour: 6, minute: 45));
   });
 
@@ -80,19 +80,67 @@ void main() {
     expect(reminder.scheduled, isEmpty);
   });
 
-  test('a failed reschedule keeps the stored time and the switch', () async {
+  test('a failed reschedule keeps the old time and reports it', () async {
+    SharedPreferences.setMockInitialValues({
+      'reminder_hour': 18,
+      'reminder_minute': 0,
+    });
+    prefs = await SharedPreferences.getInstance();
     final c = SettingsController(reminder: reminder, prefs: prefs);
     await c.setEnabled(true);
     reminder.throwOnSchedule = true;
 
-    await c.setTime(6, 45);
+    final ok = await c.setTime(6, 45);
 
-    // The new time is remembered even though the plugin refused.
-    expect(c.reminderHour, 6);
-    expect(c.reminderMinute, 45);
-    expect(prefs.getInt('reminder_hour'), 6);
+    // Both the UI and the OS keep the old time: no silent gap between them.
+    expect(ok, isFalse);
+    expect(c.reminderHour, 18);
+    expect(c.reminderMinute, 0);
+    expect(prefs.getInt('reminder_hour'), 18);
+    expect(prefs.getInt('reminder_minute'), 0);
     expect(c.reminderEnabled, isTrue);
+    expect(reminder.scheduled, [(hour: 18, minute: 0)]);
   });
+
+  test('launch reconciles an enabled reminder at the stored time', () async {
+    SharedPreferences.setMockInitialValues({
+      'reminder_enabled': true,
+      'reminder_hour': 6,
+      'reminder_minute': 45,
+    });
+    prefs = await SharedPreferences.getInstance();
+    final c = SettingsController(reminder: reminder, prefs: prefs);
+
+    expect(await c.reconcile(), isTrue);
+    expect(reminder.scheduled, [(hour: 6, minute: 45)]);
+  });
+
+  test('launch leaves a disabled reminder unscheduled', () async {
+    final c = SettingsController(reminder: reminder, prefs: prefs);
+
+    expect(await c.reconcile(), isTrue);
+    expect(reminder.scheduled, isEmpty);
+    expect(reminder.permissionRequests, 0);
+  });
+
+  test(
+    'a failed launch reconcile keeps the setting for the next launch',
+    () async {
+      SharedPreferences.setMockInitialValues({
+        'reminder_enabled': true,
+        'reminder_hour': 7,
+        'reminder_minute': 30,
+      });
+      prefs = await SharedPreferences.getInstance();
+      reminder.throwOnSchedule = true;
+      final c = SettingsController(reminder: reminder, prefs: prefs);
+
+      expect(await c.reconcile(), isFalse);
+      expect(c.reminderEnabled, isTrue);
+      expect(prefs.getBool('reminder_enabled'), isTrue);
+      expect(prefs.getInt('reminder_hour'), 7);
+    },
+  );
 
   test('a failed cancel still turns the reminder off', () async {
     final c = SettingsController(reminder: reminder, prefs: prefs);

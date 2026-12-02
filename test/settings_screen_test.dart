@@ -26,8 +26,9 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('off by default with the 18:00 default time hidden',
-      (tester) async {
+  testWidgets('off by default with the 18:00 default time hidden', (
+    tester,
+  ) async {
     await build();
 
     await pumpSettings(tester);
@@ -37,8 +38,9 @@ void main() {
     expect(find.text('18:00'), findsNothing);
   });
 
-  testWidgets('granted: the switch stays on and one daily alarm is scheduled',
-      (tester) async {
+  testWidgets('granted: the switch stays on and one daily alarm is scheduled', (
+    tester,
+  ) async {
     await build();
 
     await pumpSettings(tester);
@@ -52,8 +54,9 @@ void main() {
     expect(find.byType(SnackBar), findsNothing);
   });
 
-  testWidgets('denied: the switch reverts, nothing scheduled, snackbar shown',
-      (tester) async {
+  testWidgets('denied: the switch reverts, nothing scheduled, snackbar shown', (
+    tester,
+  ) async {
     await build(grant: false);
 
     await pumpSettings(tester);
@@ -100,6 +103,33 @@ void main() {
     expect(find.text('00'), findsOneWidget);
   });
 
+  testWidgets('a refused reschedule reports it and keeps the old time', (
+    tester,
+  ) async {
+    await build();
+
+    await pumpSettings(tester);
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+    expect(find.text('18:00'), findsOneWidget);
+
+    reminder.throwOnSchedule = true;
+    await tester.tap(find.text('18:00'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text(
+        "Couldn't update the reminder time. The old time is still set.",
+      ),
+      findsOneWidget,
+    );
+    // The row keeps the old time, matching the alarm the phone still has.
+    expect(find.text('18:00'), findsOneWidget);
+    expect(controller.reminderEnabled, isTrue);
+  });
+
   testWidgets('cancelling the picker leaves the time alone', (tester) async {
     await build();
 
@@ -122,7 +152,8 @@ void main() {
     expect(built.controller.reminderHour, 7);
     expect(built.controller.reminderMinute, 5);
     // What SettingsScreen renders for that time.
-    final label = '${built.controller.reminderHour.toString().padLeft(2, '0')}:'
+    final label =
+        '${built.controller.reminderHour.toString().padLeft(2, '0')}:'
         '${built.controller.reminderMinute.toString().padLeft(2, '0')}';
     expect(label, '07:05');
   });

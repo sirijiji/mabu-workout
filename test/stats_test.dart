@@ -14,18 +14,24 @@ void main() {
   });
 
   test('streak ends today when today trained', () {
-    expect(computeStreak({'2026-11-15', '2026-11-16'}, DateTime(2026, 11, 16)),
-        2);
+    expect(
+      computeStreak({'2026-11-15', '2026-11-16'}, DateTime(2026, 11, 16)),
+      2,
+    );
   });
 
   test('streak ends yesterday when today not trained', () {
-    expect(computeStreak({'2026-11-14', '2026-11-15'}, DateTime(2026, 11, 16)),
-        2);
+    expect(
+      computeStreak({'2026-11-14', '2026-11-15'}, DateTime(2026, 11, 16)),
+      2,
+    );
   });
 
   test('gap breaks streak', () {
-    expect(computeStreak({'2026-11-09', '2026-11-11'}, DateTime(2026, 11, 16)),
-        0);
+    expect(
+      computeStreak({'2026-11-09', '2026-11-11'}, DateTime(2026, 11, 16)),
+      0,
+    );
   });
 
   test('empty', () {
@@ -41,10 +47,11 @@ void main() {
 
   test('streak crosses a leap-day boundary', () {
     expect(
-      computeStreak(
-        {'2028-02-28', '2028-02-29', '2028-03-01'},
-        DateTime(2028, 3, 1),
-      ),
+      computeStreak({
+        '2028-02-28',
+        '2028-02-29',
+        '2028-03-01',
+      }, DateTime(2028, 3, 1)),
       3,
     );
   });
