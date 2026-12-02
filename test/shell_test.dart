@@ -82,8 +82,39 @@ void main() {
     // ...and History shows the row.
     await tester.tap(find.byIcon(Icons.history));
     await tester.pumpAndSettle();
-    expect(find.text('1:00'), findsOneWidget);
-    expect(find.text('No holds yet. Hold your first mabu!'), findsNothing);
+    expect(
+      find.descendant(of: find.byType(ListTile), matching: find.text('1:00')),
+      findsOneWidget,
+    );
+    expect(find.text('No holds yet.'), findsNothing);
+  });
+
+  testWidgets('empty history offers a start action that switches to Train', (
+    tester,
+  ) async {
+    usePhoneSize(tester);
+    final repo = SessionRepository(AppDatabase());
+    final built = await makeTestController();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ShellScreen(repo: repo, controller: built.controller),
+      ),
+    );
+
+    await tester.tap(find.byIcon(Icons.history));
+    await tester.pumpAndSettle();
+    expect(find.text('Start a hold'), findsOneWidget);
+
+    await tester.tap(find.text('Start a hold'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.descendant(
+        of: find.byType(IndexedStack),
+        matching: find.text('START HOLD'),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('expanded windows get a navigation rail, not a bottom bar', (

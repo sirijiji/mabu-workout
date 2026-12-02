@@ -47,7 +47,7 @@ void main() {
     // Splash-only widgets: the trailing tagline and the mark's own Scaffold.
     expect(find.text('Mabu Workout'), findsOneWidget);
     final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
-    expect(scaffold.backgroundColor, MabuTheme.bg);
+    expect(scaffold.backgroundColor, MabuTheme.ink);
     expect(find.byType(NavigationBar), findsNothing);
 
     // Let the minimum splash beat finish so the test ends with no pending work.
@@ -111,7 +111,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 800));
     await tester.pumpAndSettle();
 
-    expect(find.text("Couldn't open your history."), findsOneWidget);
+    expect(find.text("Couldn't open your records."), findsOneWidget);
     expect(find.text('Retry'), findsOneWidget);
     expect(find.byType(SplashScreen), findsOneWidget);
   });

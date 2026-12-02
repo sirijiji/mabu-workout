@@ -76,13 +76,16 @@ class MabuWorkoutApp extends StatelessWidget {
           child ?? const SizedBox.shrink(),
           const Positioned.fill(
             child: IgnorePointer(
-              child: Opacity(
-                opacity: 0.5,
-                child: Image(
-                  image: AssetImage('assets/images/paper-grain.png'),
-                  repeat: ImageRepeat.repeat,
-                  fit: BoxFit.none,
-                  filterQuality: FilterQuality.none,
+              // Decoration only: screen readers should never land on it.
+              child: ExcludeSemantics(
+                child: Opacity(
+                  opacity: 0.5,
+                  child: Image(
+                    image: AssetImage('assets/images/paper-grain.png'),
+                    repeat: ImageRepeat.repeat,
+                    fit: BoxFit.none,
+                    filterQuality: FilterQuality.none,
+                  ),
                 ),
               ),
             ),

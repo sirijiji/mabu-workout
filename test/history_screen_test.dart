@@ -59,14 +59,12 @@ void main() {
 
     // The chart is always there — seven zero-height stubs for a new user.
     expect(chartBars(), findsNWidgets(7));
-    expect(find.text('No holds yet. Hold your first mabu!'), findsOneWidget);
+    expect(find.text('No holds yet.'), findsOneWidget);
     // ...and the empty message sits below the chart.
     final chartBottom = tester
         .getBottomLeft(find.byKey(const Key('day-bars')))
         .dy;
-    final emptyTop = tester
-        .getTopLeft(find.text('No holds yet. Hold your first mabu!'))
-        .dy;
+    final emptyTop = tester.getTopLeft(find.text('No holds yet.')).dy;
     expect(emptyTop, greaterThan(chartBottom));
   });
 
@@ -77,7 +75,7 @@ void main() {
 
     await pumpHistory(tester);
 
-    expect(find.text('${formatDate(today)} - 2:00'), findsOneWidget);
+    expect(find.text('${formatDate(today)}, 2:00 total'), findsOneWidget);
     expect(find.text('1:00'), findsNWidgets(2));
     expect(chartBars(), findsNWidgets(7));
   });
@@ -116,7 +114,12 @@ void main() {
     await repo.insert(seconds: 60, startedAt: at(9));
     await pumpHistory(tester);
 
-    await tester.longPress(find.text('1:00'));
+    // The chart prints today's total too, so target the row itself.
+    final row = find.descendant(
+      of: find.byType(ListTile),
+      matching: find.text('1:00'),
+    );
+    await tester.longPress(row);
     await tester.pumpAndSettle();
     expect(find.text('Delete this hold?'), findsOneWidget);
 
@@ -124,7 +127,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect((await repo.allSessions()).single.seconds, 60);
-    expect(find.text('1:00'), findsOneWidget);
+    expect(row, findsOneWidget);
   });
 
   testWidgets('long-press then delete removes it and empties the day', (
@@ -132,15 +135,19 @@ void main() {
   ) async {
     await repo.insert(seconds: 60, startedAt: at(9));
     await pumpHistory(tester);
-    expect(find.text('1:00'), findsOneWidget);
+    final row = find.descendant(
+      of: find.byType(ListTile),
+      matching: find.text('1:00'),
+    );
+    expect(row, findsOneWidget);
 
-    await tester.longPress(find.text('1:00'));
+    await tester.longPress(row);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
 
     expect(await repo.allSessions(), isEmpty);
-    expect(find.text('No holds yet. Hold your first mabu!'), findsOneWidget);
+    expect(find.text('No holds yet.'), findsOneWidget);
     // The chart survives the emptied history.
     expect(chartBars(), findsNWidgets(7));
   });
@@ -176,12 +183,55 @@ void main() {
     tester,
   ) async {
     await pumpHistory(tester);
-    expect(find.text('No holds yet. Hold your first mabu!'), findsOneWidget);
+    expect(find.text('No holds yet.'), findsOneWidget);
 
     await repo.insert(seconds: 45, startedAt: at(7));
     await tester.pumpAndSettle();
 
-    expect(find.text('0:45'), findsOneWidget);
-    expect(find.text('No holds yet. Hold your first mabu!'), findsNothing);
+    // The chart and the row both show 0:45; the list gained a hold.
+    expect(
+      find.descendant(of: find.byType(ListTile), matching: find.text('0:45')),
+      findsOneWidget,
+    );
+    expect(find.text('No holds yet.'), findsNothing);
+  });
+
+  testWidgets('the header shows while history loads', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: MabuTheme.dark,
+        home: Scaffold(
+          body: HistoryScreen(repo: repo, clock: () => clock.now),
+        ),
+      ),
+    );
+    // First frame: before the database futures resolve.
+    expect(find.text('History'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets("the chart prints each day's duration for sighted users", (
+    tester,
+  ) async {
+    await repo.insert(seconds: 60, startedAt: at(9));
+    await pumpHistory(tester);
+
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('day-bars')),
+        matching: find.text('1:00'),
+      ),
+      findsOneWidget,
+    );
+    // A day with no holds keeps its slot but prints no number.
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('day-bars')),
+        matching: find.text('0:00'),
+      ),
+      findsNothing,
+    );
   });
 }

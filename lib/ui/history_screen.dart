@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../data/session_repository.dart';
@@ -9,12 +11,21 @@ import 'theme.dart';
 /// History tab: last-7-days bars on top, holds grouped by day below.
 /// Long-press a hold to delete it (with confirmation).
 class HistoryScreen extends StatefulWidget {
-  const HistoryScreen({super.key, required this.repo, this.clock});
+  const HistoryScreen({
+    super.key,
+    required this.repo,
+    this.clock,
+    this.onStart,
+  });
 
   final SessionRepository repo;
 
   /// Injected clock — the "last 7 days" window follows it.
   final DateTime Function()? clock;
+
+  /// When set, the empty state offers a button that starts a hold. The shell
+  /// wires this to the Train tab; standalone embeds leave it off.
+  final VoidCallback? onStart;
 
   @override
   State<HistoryScreen> createState() => _HistoryScreenState();
@@ -74,9 +85,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (!_loaded) {
-      return const Center(child: CircularProgressIndicator());
-    }
     // Flatten days and holds into one row list so the list can build only
     // what is on screen, however long the history grows.
     final rows = <_HistoryRow>[
@@ -88,6 +96,26 @@ class _HistoryScreenState extends State<HistoryScreen> {
         for (final session in entry.value) _SessionRow(session),
       ],
     ];
+    final Widget lower;
+    if (!_loaded) {
+      lower = const _HistorySkeleton();
+    } else if (rows.isEmpty) {
+      lower = _EmptyHistory(onStart: widget.onStart);
+    } else {
+      lower = ListView.builder(
+        itemCount: rows.length,
+        itemBuilder: (context, index) {
+          final row = rows[index];
+          return switch (row) {
+            _DayHeaderRow() => _DayHeader(date: row.date, total: row.total),
+            _SessionRow() => _SessionTile(
+              session: row.session,
+              onDelete: () => _confirmDelete(row.session.id!),
+            ),
+          };
+        },
+      );
+    }
     return SafeArea(
       child: Center(
         child: ConstrainedBox(
@@ -97,25 +125,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Semantics(
-                      header: true,
-                      child: const Text(
-                        'History',
-                        style: MabuTheme.headlineStyle,
-                      ),
-                    ),
-                    // A cinnabar tally rule under the heading: the page is
-                    // ruled, not carded.
-                    const SizedBox(height: 10),
-                    Container(width: 28, height: 2, color: MabuTheme.cinnabar),
-                  ],
-                ),
-              ),
+              // The heading is chrome, not data: it stays on screen while the
+              // first query runs, so the page never flashes a bare spinner.
+              const _HistoryHeader(),
               // The week chart stays put even with no history at all; only
               // the day groups below it give way to the empty message.
               Padding(
@@ -125,31 +137,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     constraints: const BoxConstraints(
                       maxWidth: MabuTheme.columnMaxWidth,
                     ),
-                    child: _WeekBars(totals: _totals),
+                    child: _loaded
+                        ? _WeekBars(totals: _totals)
+                        : const _ChartSkeleton(),
                   ),
                 ),
               ),
               const Divider(height: 1),
-              Expanded(
-                child: rows.isEmpty
-                    ? const _EmptyHistory()
-                    : ListView.builder(
-                        itemCount: rows.length,
-                        itemBuilder: (context, index) {
-                          final row = rows[index];
-                          return switch (row) {
-                            _DayHeaderRow() => _DayHeader(
-                              date: row.date,
-                              total: row.total,
-                            ),
-                            _SessionRow() => _SessionTile(
-                              session: row.session,
-                              onDelete: () => _confirmDelete(row.session.id!),
-                            ),
-                          };
-                        },
-                      ),
-              ),
+              Expanded(child: lower),
             ],
           ),
         ),
@@ -158,28 +153,144 @@ class _HistoryScreenState extends State<HistoryScreen> {
   }
 }
 
+class _HistoryHeader extends StatelessWidget {
+  const _HistoryHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Semantics(
+            header: true,
+            child: const Text('History', style: MabuTheme.headlineStyle),
+          ),
+          // A cinnabar tally rule under the heading: the page is ruled,
+          // not carded.
+          const SizedBox(height: 10),
+          Container(width: 28, height: 2, color: MabuTheme.cinnabar),
+        ],
+      ),
+    );
+  }
+}
+
 class _EmptyHistory extends StatelessWidget {
-  const _EmptyHistory();
+  const _EmptyHistory({this.onStart});
+
+  final VoidCallback? onStart;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Center(
-      child: Padding(
+    // Scrolls: the seal plus two lines of copy outgrow a short landscape
+    // window or a 2.0 text scale, and clipping the message helps no one.
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
         padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SealMark(size: 84, color: MabuTheme.muted),
-            const SizedBox(height: 20),
-            Text(
-              'No holds yet. Hold your first mabu!',
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyLarge?.copyWith(
-                color: MabuTheme.muted,
-              ),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minHeight: math.max(0, constraints.maxHeight - 64),
+          ),
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SealMark(size: 84, color: MabuTheme.muted),
+                const SizedBox(height: 20),
+                Text(
+                  'No holds yet.',
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    color: MabuTheme.muted,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Hold your first mabu and it will be listed here.',
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodyMedium,
+                ),
+                if (onStart != null) ...[
+                  const SizedBox(height: 24),
+                  FilledButton(
+                    onPressed: onStart,
+                    child: const Text('Start a hold'),
+                  ),
+                ],
+              ],
             ),
-          ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Loading placeholder for the day list: ruled rows at the same rhythm as
+/// real holds, keeping layout still until the query resolves.
+class _HistorySkeleton extends StatelessWidget {
+  const _HistorySkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: 'Loading history',
+      child: ExcludeSemantics(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var i = 0; i < 3; i++)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 20),
+                  child: Row(
+                    children: [
+                      Container(width: 3, height: 20, color: MabuTheme.surface),
+                      const SizedBox(width: 16),
+                      Container(
+                        width: 72,
+                        height: 14,
+                        color: MabuTheme.surface,
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Loading placeholder for the week chart: the same seven slots and 48 px
+/// track as the live chart, drawn as stubs so the chart area is reserved.
+class _ChartSkeleton extends StatelessWidget {
+  const _ChartSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: 'Loading last 7 days',
+      child: ExcludeSemantics(
+        child: SizedBox(
+          height: 48,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              for (var i = 0; i < 7; i++)
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: Container(height: 2, color: MabuTheme.border),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -303,6 +414,22 @@ class _WeekBars extends StatelessWidget {
                           1],
                       style: MabuTheme.labelStyle,
                     ),
+                    // Sighted users get the number too: bar height alone
+                    // cannot tell 1:00 from 1:10. Zero days keep the slot and
+                    // print nothing, so the chart stays quiet when empty.
+                    if (totals[i].seconds > 0) ...[
+                      const SizedBox(height: 2),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          formatDuration(totals[i].seconds),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: MabuTheme.text,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -345,7 +472,7 @@ class _DayHeader extends StatelessWidget {
         border: Border(bottom: BorderSide(color: MabuTheme.border)),
       ),
       child: Text(
-        '$date - ${formatDuration(total)}',
+        '$date, ${formatDuration(total)} total',
         style: const TextStyle(
           fontFamily: MabuTheme.serif,
           fontSize: 16,

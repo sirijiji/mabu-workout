@@ -69,7 +69,7 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: MabuTheme.bg,
+      backgroundColor: MabuTheme.ink,
       body: SafeArea(
         // At the 2.0 text scale the mark and the error copy outgrow a phone;
         // scroll instead of painting overflow stripes and losing Retry.
@@ -101,7 +101,7 @@ class _SplashScreenState extends State<SplashScreen> {
                           Semantics(
                             liveRegion: true,
                             child: const Text(
-                              "Couldn't open your history.",
+                              "Couldn't open your records.",
                               textAlign: TextAlign.center,
                               style: TextStyle(color: MabuTheme.muted),
                             ),

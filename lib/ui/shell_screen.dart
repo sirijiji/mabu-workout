@@ -65,7 +65,12 @@ class _ShellScreenState extends State<ShellScreen> {
           clock: widget.clock,
           wakelock: widget.wakelock,
         ),
-        HistoryScreen(repo: widget.repo),
+        HistoryScreen(
+          repo: widget.repo,
+          // An empty ledger sends the user somewhere useful instead of
+          // leaving them on a dead page.
+          onStart: () => setState(() => _index = 0),
+        ),
         SettingsScreen(controller: widget.controller),
       ],
     );

@@ -15,14 +15,17 @@ START HOLD button opens the timer.
 drains away, then a drift-free count-up from the moment the hold really began.
 The ring fills against your personal best; the instant you pass it the ring
 turns celadon and a stamped NEW RECORD mark fades in, so a record is noticed
-without being announced. Done freezes the duration and asks `Hold 1:23 — Save?`;
+without being announced. A short haptic marks the start of the hold and the
+first instant of a record. Done freezes the duration and asks `Hold 1:23. Save?`;
 Discard or the back gesture asks before throwing a hold away. The screen stays
 awake for the whole hold; if the OS refuses the wakelock the timer keeps
 running anyway.
 
 **History** — the last seven days as bars in seconds (a 40-second day is
-visible, not a sliver of a minute), then every hold grouped by day as
-`2026-11-27 - 4:30`. Long-press a row to delete it after a confirmation.
+visible, not a sliver of a minute), each day's total printed beneath its bar,
+then every hold grouped by day as `2026-11-27, 4:30 total`. Each row carries a
+visible delete icon, and long-press also deletes after a confirmation. A fresh
+install shows the chart and a short empty message with a Start a hold button.
 
 **Settings** — a daily reminder at a time you pick (18:00 by default). On
 Android 13+ the app asks for notification permission; if you refuse, the switch

@@ -46,7 +46,7 @@ typography:
     lineHeight: 1.4
   label:
     fontFamily: "Noto Sans"
-    fontSize: "11px"
+    fontSize: "12px"
     fontWeight: 500
     letterSpacing: "1.4px"
   action:
@@ -202,7 +202,7 @@ because the seal is a stamp, not a UI icon.
   celadon.
 - **Body Large** (Noto Sans, 400, 16): supporting copy and the Train subtitle.
 - **Body Medium** (Noto Sans, 400, 14): subtitles and dialog questions.
-- **Label** (Noto Sans, 500, 11, 1.4 tracking, uppercase): stat labels, weekday
+- **Label** (Noto Sans, 500, 12, 1.4 tracking, uppercase): stat labels, weekday
   initials, the NEW RECORD stamp.
 - **Action** (Noto Sans, 600, 18, 1.6 tracking, uppercase): START HOLD only.
 - **Wordmark** (Source Serif 4, 400, 22, 2.4 tracking): the splash title.
@@ -311,8 +311,10 @@ best (or against 60 seconds before any best exists). Both are upper bounds: the
 ring takes the smaller of its cap and the window, and the readout scales down
 inside it. The readout is 76 px tabular serif. Best or First hold sits below in
 12 px muted. Past the best, the ring turns celadon and a NEW RECORD stamp (1 px
-celadon outline, 2 px radius, uppercase 11 px, 2.4 tracking) fades in over
-300 ms. Under reduced motion the tweens collapse to a single frame.
+celadon outline, 2 px radius, uppercase 12 px, 2.4 tracking) fades in over
+300 ms. Under reduced motion the tweens collapse to a single frame. The hold
+start and the first instant of a record each cue one short haptic; the record
+cue fires once per hold, never on every tick.
 
 ### Week Bars (signature)
 
@@ -320,14 +322,22 @@ Seven equal slots on a 48 px track, seconds as the unit, so a 40 second day is
 visible. A day with holds is an 18 px-wide cinnabar tally stroke with 2 px top
 corners; a zero day is a 2 px hairline stub. A continuous 1 px baseline runs
 under every slot. A one-letter weekday initial in the label style sits 8 px
-below. The chart stays visible when history is empty.
+below; a day with holds prints its total beneath it in tabular 12, so bar
+height never has to be read on its own. Zero days print nothing. The chart
+stays visible when history is empty.
 
 ### History Rows
 
 A day heading is serif 16 w600 in paper over a bottom hairline, reading
-`2026-11-27 - 4:30`. A hold row is a 3 x 20 px cinnabar tally stroke followed by
-the duration in serif 18 tabular, with a visible delete icon in muted. Long
-press also deletes, after the same confirmation.
+`2026-11-27, 4:30 total`. A hold row is a 3 x 20 px cinnabar tally stroke
+followed by the duration in serif 18 tabular, with a visible delete icon in
+muted. Long press also deletes, after the same confirmation.
+
+While the first query runs, the heading and a ruled skeleton hold the layout
+instead of a bare spinner. With no holds, the seal and "No holds yet." sit
+above a second line of guidance; inside the shell that state also offers
+Start a hold, which switches to Train. The empty state scrolls, so a 2.0 text
+scale or a short landscape window never clips the message.
 
 ### Settings
 
@@ -340,7 +350,8 @@ paper and opens the forced 24-hour Material picker on ink with a cinnabar hand.
 Ink full screen, a 176 px seal pressed in over 420 ms (scale 1.04 to 1.0, fade
 in), then "Mabu Workout" in serif 22 with 2.4 tracking. It holds for at least
 700 ms while the database opens. If the database cannot open, a live-region
-message and Retry replace nothing: the seal stays. The native launch frame and
+message ("Couldn't open your records.") and Retry replace nothing: the seal
+stays. The native launch frame and
 the Android 12 splash use the same ink #171310, so there is no visible seam.
 
 ### Native Assets
@@ -361,7 +372,8 @@ icon is a white 馬 alpha mask at every drawable density.
 - **Do** set 馬步 with `fontFamilyFallback: ['MabuCJK']`.
 - **Do** use tabular figures on the running hold and saved durations.
 - **Do** respect `MediaQuery.disableAnimationsOf`; collapse tweens to zero.
-- **Do** keep the paper grain overlay above the app, non-interactive.
+- **Do** keep the paper grain overlay above the app, non-interactive and
+  outside the semantics tree.
 
 ### Don't:
 

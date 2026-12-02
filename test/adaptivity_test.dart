@@ -183,6 +183,36 @@ void main() {
     );
   });
 
+  testWidgets('history empty state survives a 2.0 text scale on a phone', (
+    tester,
+  ) async {
+    useWindow(tester, const Size(360, 640), textScale: 2);
+    await pumpHistory(tester);
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('No holds yet.'), findsOneWidget);
+  });
+
+  testWidgets('history empty state survives a short landscape window', (
+    tester,
+  ) async {
+    useWindow(tester, const Size(640, 360));
+    await pumpHistory(tester);
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('No holds yet.'), findsOneWidget);
+  });
+
+  testWidgets('history empty state survives landscape at 2.0 text', (
+    tester,
+  ) async {
+    useWindow(tester, const Size(640, 360), textScale: 2);
+    await pumpHistory(tester);
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('No holds yet.'), findsOneWidget);
+  });
+
   testWidgets('settings keeps a readable width on an expanded window', (
     tester,
   ) async {
@@ -250,7 +280,7 @@ void main() {
     );
 
     expect(tester.takeException(), isNull);
-    expect(find.text("Couldn't open your history."), findsOneWidget);
+    expect(find.text("Couldn't open your records."), findsOneWidget);
 
     await tester.ensureVisible(find.text('Retry'));
     await tester.pumpAndSettle();

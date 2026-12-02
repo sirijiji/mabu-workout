@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mabu_workout/data/app_database.dart';
 import 'package:mabu_workout/data/session_repository.dart';
@@ -23,7 +24,7 @@ CircularProgressIndicator ring(WidgetTester tester) => tester
     .widget<CircularProgressIndicator>(find.byType(CircularProgressIndicator));
 
 /// Celadon, the earned-record glaze.
-const _green = MabuTheme.success;
+const _green = MabuTheme.celadon;
 
 /// The ring colour settles on the target once the transition completes.
 Matcher ringColour(Color colour) =>
@@ -187,6 +188,24 @@ void main() {
     expect(mainReadout(text: '0:30'), findsOneWidget);
   });
 
+  testWidgets('the countdown sits on the window centre line', (tester) async {
+    await pumpTimer(tester);
+
+    // The whole countdown block was left-aligned because its column
+    // shrink-wrapped to the widest child under the scroll view.
+    final screenCentre = tester.getCenter(find.byType(Scaffold)).dx;
+    expect(
+      tester.getCenter(find.text('Get into your 馬步')).dx,
+      closeTo(screenCentre, 1),
+    );
+    expect(
+      tester.getCenter(find.byType(CircularProgressIndicator)).dx,
+      closeTo(screenCentre, 1),
+    );
+    expect(tester.getCenter(mainReadout()).dx, closeTo(screenCentre, 1));
+    expect(tester.getCenter(find.text('Cancel')).dx, closeTo(screenCentre, 1));
+  });
+
   testWidgets('record state: ring turns green and NEW RECORD fades in', (
     tester,
   ) async {
@@ -202,7 +221,7 @@ void main() {
 
     await advance(tester, const Duration(seconds: 15));
     expect(mainReadout(text: '0:15'), findsOneWidget);
-    expect(ring(tester).color, MabuTheme.primary);
+    expect(ring(tester).color, MabuTheme.cinnabar);
 
     await advanceSettled(tester, const Duration(seconds: 16));
     expect(mainReadout(text: '0:31'), findsOneWidget);
@@ -224,7 +243,7 @@ void main() {
     tester,
   ) async {
     await startHold(tester);
-    expect(ring(tester).color, MabuTheme.primary);
+    expect(ring(tester).color, MabuTheme.cinnabar);
 
     await advanceSettled(tester, const Duration(seconds: 1));
     expect(ring(tester).color, ringColour(_green));
@@ -242,7 +261,7 @@ void main() {
 
     // 0:20 is not "more than 20": the ring stays ember, the label hidden.
     expect(mainReadout(text: '0:20'), findsOneWidget);
-    expect(ring(tester).color, MabuTheme.primary);
+    expect(ring(tester).color, MabuTheme.cinnabar);
     final label = tester.widget<AnimatedOpacity>(
       find.ancestor(
         of: find.text('NEW RECORD'),
@@ -253,6 +272,50 @@ void main() {
 
     await advanceSettled(tester, const Duration(seconds: 1));
     expect(ring(tester).color, ringColour(_green));
+  });
+
+  testWidgets('the save dialog has no em-dash', (tester) async {
+    await startHold(tester);
+    await advance(tester, const Duration(seconds: 1));
+
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Hold 0:01. Save?'), findsOneWidget);
+  });
+
+  testWidgets('hold start and a new record cue the haptic channel', (
+    tester,
+  ) async {
+    final calls = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'HapticFeedback.vibrate') {
+          calls.add(call.arguments as String);
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+
+    await startHold(tester);
+    expect(calls, contains('HapticFeedbackType.selectionClick'));
+
+    await advance(tester, const Duration(seconds: 1));
+    expect(calls, contains('HapticFeedbackType.mediumImpact'));
+
+    // One cue per hold, not one per tick.
+    await advance(tester, const Duration(seconds: 4));
+    expect(
+      calls.where((c) => c == 'HapticFeedbackType.mediumImpact').length,
+      1,
+    );
   });
 
   testWidgets('sub-second hold saves as one second', (tester) async {

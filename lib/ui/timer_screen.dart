@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/session_repository.dart';
@@ -14,7 +15,7 @@ import 'theme.dart';
 /// 5 s "get into your 馬步" countdown, then a drift-free count-up: elapsed is
 /// always `clock() - holdStart`, never accumulated from ticks. The ring fills
 /// against the personal best and turns green with "NEW RECORD" once the hold
-/// passes it. Done freezes the duration first and then asks "Hold m:ss — Save?".
+/// passes it. Done freezes the duration first and then asks "Hold m:ss. Save?".
 class TimerScreen extends StatefulWidget {
   const TimerScreen({
     super.key,
@@ -67,6 +68,10 @@ class _TimerScreenState extends State<TimerScreen> {
   bool _allowPop = false;
   bool _saved = false;
   int _best = 0;
+
+  /// The record cue fires once per hold, the first time the count passes the
+  /// best. Without the latch every tick past the best would buzz.
+  bool _recordCueSent = false;
 
   Timer? _tickTimer;
 
@@ -122,7 +127,16 @@ class _TimerScreenState extends State<TimerScreen> {
       final elapsed = now.difference(_holdStart);
       if (elapsed > _elapsed) _elapsed = elapsed;
     });
-    if (!wasRunning) _startHoldTicks();
+    if (!wasRunning) {
+      // A short tap confirms the stance has begun without interrupting it.
+      unawaited(HapticFeedback.selectionClick());
+      _startHoldTicks();
+    }
+    // A tie is not a record, so the count must strictly pass the best.
+    if (!_recordCueSent && _elapsed.inSeconds > _best) {
+      _recordCueSent = true;
+      unawaited(HapticFeedback.mediumImpact());
+    }
   }
 
   /// The countdown is over: slow the timer to the readout's resolution for
@@ -199,7 +213,7 @@ class _TimerScreenState extends State<TimerScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Save hold'),
-        content: Text('Hold ${formatDuration(held.inSeconds)} — Save?'),
+        content: Text('Hold ${formatDuration(held.inSeconds)}. Save?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
@@ -311,67 +325,75 @@ class _CountdownView extends StatelessWidget {
             constraints: BoxConstraints(
               minHeight: math.max(0, constraints.maxHeight - padding * 2),
             ),
-            child: IntrinsicHeight(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    'Get into your 馬步',
-                    textAlign: TextAlign.center,
-                    style: MabuTheme.headlineStyle.copyWith(
-                      fontFamilyFallback: MabuTheme.cjkFallback,
+            // The scroll view hands the column a loose width, so it would
+            // shrink-wrap to its widest child and sit against the left edge.
+            // Center gives it the full window to centre itself in.
+            child: Center(
+              child: IntrinsicHeight(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      'Get into your 馬步',
+                      textAlign: TextAlign.center,
+                      style: MabuTheme.headlineStyle.copyWith(
+                        fontFamilyFallback: MabuTheme.cjkFallback,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 32),
-                  SizedBox(
-                    width: ringSize,
-                    height: ringSize,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      alignment: Alignment.center,
-                      children: [
-                        // The number is the countdown; the ring is decoration
-                        // and stays out of the semantics tree.
-                        ExcludeSemantics(
-                          child: TweenAnimationBuilder<double>(
-                            tween: Tween<double>(
-                              end: (remaining / math.max(1, total.inSeconds))
-                                  .clamp(0.0, 1.0),
+                    const SizedBox(height: 32),
+                    SizedBox(
+                      width: ringSize,
+                      height: ringSize,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        alignment: Alignment.center,
+                        children: [
+                          // The number is the countdown; the ring is decoration
+                          // and stays out of the semantics tree.
+                          ExcludeSemantics(
+                            child: TweenAnimationBuilder<double>(
+                              tween: Tween<double>(
+                                end: (remaining / math.max(1, total.inSeconds))
+                                    .clamp(0.0, 1.0),
+                              ),
+                              duration: reduceMotion
+                                  ? Duration.zero
+                                  : const Duration(milliseconds: 400),
+                              curve: Curves.easeOut,
+                              builder: (context, value, _) =>
+                                  CircularProgressIndicator(
+                                    value: value,
+                                    strokeWidth: 8,
+                                    backgroundColor: MabuTheme.surface,
+                                    color: MabuTheme.cinnabar,
+                                  ),
                             ),
-                            duration: reduceMotion
-                                ? Duration.zero
-                                : const Duration(milliseconds: 400),
-                            curve: Curves.easeOut,
-                            builder: (context, value, _) =>
-                                CircularProgressIndicator(
-                                  value: value,
-                                  strokeWidth: 8,
-                                  backgroundColor: MabuTheme.surface,
-                                  color: MabuTheme.primary,
-                                ),
                           ),
-                        ),
-                        Center(
-                          child: Padding(
-                            padding: EdgeInsets.all(ringSize * 0.18),
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(
-                                '$remaining',
-                                // Same key as the hold readout: "the big
-                                // number" is one widget across both phases.
-                                key: const Key('main-readout'),
-                                style: MabuTheme.displayStyle,
+                          Center(
+                            child: Padding(
+                              padding: EdgeInsets.all(ringSize * 0.18),
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  '$remaining',
+                                  // Same key as the hold readout: "the big
+                                  // number" is one widget across both phases.
+                                  key: const Key('main-readout'),
+                                  style: MabuTheme.displayStyle,
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 40),
-                  TextButton(onPressed: onCancel, child: const Text('Cancel')),
-                ],
+                    const SizedBox(height: 40),
+                    TextButton(
+                      onPressed: onCancel,
+                      child: const Text('Cancel'),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -412,7 +434,7 @@ class _RunningView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = _isRecord ? MabuTheme.success : MabuTheme.primary;
+    final accent = _isRecord ? MabuTheme.celadon : MabuTheme.cinnabar;
     return LayoutBuilder(
       builder: (context, constraints) {
         return Column(
@@ -557,13 +579,13 @@ class _HoldingRing extends StatelessWidget {
                           vertical: 4,
                         ),
                         decoration: BoxDecoration(
-                          border: Border.all(color: MabuTheme.success),
+                          border: Border.all(color: MabuTheme.celadon),
                           borderRadius: BorderRadius.circular(2),
                         ),
                         child: Text(
                           'NEW RECORD',
                           style: theme.textTheme.labelSmall?.copyWith(
-                            color: MabuTheme.success,
+                            color: MabuTheme.celadon,
                             letterSpacing: 2.4,
                             fontWeight: FontWeight.w600,
                           ),

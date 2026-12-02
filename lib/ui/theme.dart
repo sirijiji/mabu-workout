@@ -25,12 +25,6 @@ class MabuTheme {
   static const danger = Color(0xFFE5654A);
   static const onDanger = ink;
 
-  // Aliases used by the Material scheme, tests and older call sites.
-  static const bg = ink;
-  static const primary = cinnabar;
-  static const success = celadon;
-  static const onPrimary = ink;
-
   /// Expanded windows centre their content instead of stretching a phone
   /// column across the whole rail-to-edge width: tab content at this cap, and
   /// the practice column and week chart narrower still.
@@ -100,7 +94,7 @@ class MabuTheme {
   /// Small uppercase labels: stat names, weekday initials, seal captions.
   static const labelStyle = TextStyle(
     fontFamily: sans,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: FontWeight.w500,
     letterSpacing: 1.4,
     color: muted,
@@ -111,7 +105,7 @@ class MabuTheme {
     fontSize: 18,
     fontWeight: FontWeight.w600,
     letterSpacing: 1.6,
-    color: onPrimary,
+    color: ink,
   );
 
   static const wordmarkStyle = TextStyle(
