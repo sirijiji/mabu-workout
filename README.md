@@ -6,6 +6,13 @@ hold it, tap Done — the app remembers every second you stood there.
 One exercise, one number: how long you can hold. No accounts, no cloud, no
 network permission. The database lives on the phone.
 
+## Screenshots
+
+| Train | Countdown | New record | History |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/train.png" width="200" alt="Train tab showing best hold 0:13, a one-day streak and 0:27 today, with a large START HOLD button"> | <img src="docs/screenshots/countdown.png" width="200" alt="Centred five-second countdown reading 4 inside a draining cinnabar ring above Cancel"> | <img src="docs/screenshots/record.png" width="200" alt="Hold at 0:14 in a celadon ring with a NEW RECORD stamp, Best 0:13 beneath, Give up and Done buttons"> | <img src="docs/screenshots/history.png" width="200" alt="History tab with the last seven days chart, Wednesday 0:49, a day header reading 2026-12-02, 0:49 total and four holds each with a delete icon"> |
+| Best, streak, today, and the one action | The countdown sits on the window centre line | Passing your best turns the ring celadon | Chart totals, day totals, and visible delete |
+
 ## What it does
 
 **Train** — your best hold, your current streak, and today's total. The big
@@ -117,5 +124,6 @@ lib/
   services/   reminder_service, settings_controller, wakelock_service
   ui/         splash, shell, train, timer, history, settings, theme
 test/         unit + widget suites, test/support/fakes.dart
+docs/screenshots/  release-build screens used in this README
 docs/superpowers/  design spec, implementation plan, conformance log
 ```
