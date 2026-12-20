@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mabu_workout/data/app_database.dart';
 import 'package:mabu_workout/data/session_repository.dart';
 import 'package:mabu_workout/ui/history_screen.dart';
+import 'package:mabu_workout/ui/seal_mark.dart';
 import 'package:mabu_workout/ui/settings_screen.dart';
 import 'package:mabu_workout/ui/splash_screen.dart';
 import 'package:mabu_workout/ui/theme.dart';
@@ -152,6 +153,64 @@ void main() {
     );
   });
 
+  testWidgets('train shows the ledger above the fold in 800x360 landscape', (
+    tester,
+  ) async {
+    useWindow(tester, const Size(800, 360));
+    await pumpTrain(tester);
+
+    expect(tester.takeException(), isNull);
+    expect(find.byType(SealMark), findsNothing);
+    final best = tester.getRect(find.byKey(const Key('stat-Best')));
+    final cta = tester.getRect(find.text('START HOLD'));
+    expect(best.top, greaterThanOrEqualTo(0));
+    expect(best.bottom, lessThanOrEqualTo(cta.top));
+  });
+
+  testWidgets('train ledger rules span the scaled stat block at 2.0', (
+    tester,
+  ) async {
+    useWindow(tester, const Size(360, 640), textScale: 2);
+    await pumpTrain(tester);
+
+    expect(tester.takeException(), isNull);
+    final statHeight = tester
+        .getSize(find.byKey(const Key('stat-Best')))
+        .height;
+    final rules = find.byKey(const Key('ledger-rule'));
+    expect(rules, findsNWidgets(2));
+    for (var i = 0; i < 2; i++) {
+      expect(
+        tester.getSize(rules.at(i)).height,
+        greaterThanOrEqualTo(statHeight - 0.5),
+      );
+    }
+  });
+
+  testWidgets('history totals stay separated at 2.0 text scale', (
+    tester,
+  ) async {
+    useWindow(tester, const Size(360, 640), textScale: 2);
+    final today = clock.now;
+    await repo.insert(
+      seconds: 95,
+      startedAt: DateTime(today.year, today.month, today.day - 1, 9),
+    );
+    await repo.insert(
+      seconds: 49,
+      startedAt: DateTime(today.year, today.month, today.day, 9),
+    );
+    await pumpHistory(tester);
+
+    expect(tester.takeException(), isNull);
+    final yesterday = tester.getRect(find.byKey(const Key('day-total-5')));
+    final todayTotal = tester.getRect(find.byKey(const Key('day-total-6')));
+    final chart = tester.getRect(find.byKey(const Key('day-bars')));
+    expect(yesterday.right + 2, lessThanOrEqualTo(todayTotal.left));
+    expect(yesterday.left, greaterThanOrEqualTo(chart.left));
+    expect(todayTotal.right, lessThanOrEqualTo(chart.right));
+  });
+
   testWidgets('train keeps START HOLD visible at 2.0 in landscape', (
     tester,
   ) async {
@@ -222,7 +281,7 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(
       tester.getSize(find.byType(ListView)).width,
-      lessThanOrEqualTo(MabuTheme.contentMaxWidth),
+      lessThanOrEqualTo(MabuTheme.columnMaxWidth),
     );
   });
 
@@ -233,6 +292,8 @@ void main() {
     await pumpTimer(tester);
 
     expect(find.textContaining('Get into your'), findsOneWidget);
+    // The countdown cue yields on a short window so the ring and Cancel fit.
+    expect(find.byKey(const Key('stance-shadow')), findsNothing);
     await tester.ensureVisible(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(tester.getRect(find.text('Cancel')).bottom, lessThanOrEqualTo(360));
@@ -242,9 +303,30 @@ void main() {
     expect(find.text('0:00'), findsOneWidget);
     expect(find.text('Done'), findsOneWidget);
     expect(find.text('Give up'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    // Short but wide: the shadow moves beside the ring instead of vanishing.
+    final shadow = tester.getRect(find.byKey(const Key('stance-shadow')));
+    final ring = tester.getRect(find.byType(CircularProgressIndicator));
+    expect(shadow.right, lessThanOrEqualTo(ring.left));
+    expect(shadow.left, greaterThanOrEqualTo(0));
+    expect(ring.right, lessThanOrEqualTo(640));
+    expect(ring.height, greaterThanOrEqualTo(160));
     // The actions stay on screen while the ring takes what is left.
     expect(tester.getRect(find.text('Done')).bottom, lessThanOrEqualTo(360));
+  });
+
+  testWidgets('timer shadow yields only when no paired layout fits', (
+    tester,
+  ) async {
+    useWindow(tester, const Size(260, 360));
+    await pumpTimer(tester);
+    await advance(tester, const Duration(seconds: 5));
+
     expect(tester.takeException(), isNull);
+    expect(find.byKey(const Key('stance-shadow')), findsNothing);
+    expect(find.text('Done'), findsOneWidget);
+    expect(tester.getRect(find.text('Done')).bottom, lessThanOrEqualTo(360));
   });
 
   testWidgets('timer survives a 2.0 text scale on a 360x640 phone', (

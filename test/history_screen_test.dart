@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mabu_workout/data/app_database.dart';
 import 'package:mabu_workout/data/session_repository.dart';
-import 'package:mabu_workout/data/stats.dart';
 import 'package:mabu_workout/ui/history_screen.dart';
 import 'package:mabu_workout/ui/theme.dart';
 import 'package:material_ui/material_ui.dart';
@@ -22,6 +21,15 @@ double barHeight(WidgetTester tester, int index) =>
     (chartBars().at(index).evaluate().single.renderObject! as RenderBox)
         .size
         .height;
+
+void _useWindow(WidgetTester tester, Size size, {double textScale = 1}) {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1.0;
+  tester.platformDispatcher.textScaleFactorTestValue = textScale;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+}
 
 void main() {
   setUpAll(() {
@@ -71,11 +79,9 @@ void main() {
   testWidgets('renders day groups and the chart total', (tester) async {
     await repo.insert(seconds: 60, startedAt: at(8));
     await repo.insert(seconds: 60, startedAt: at(20));
-    final today = DateTime(clock.now.year, clock.now.month, clock.now.day);
-
     await pumpHistory(tester);
 
-    expect(find.text('${formatDate(today)}, 2:00 total'), findsOneWidget);
+    expect(find.text('Today, 2:00 total'), findsOneWidget);
     expect(find.text('1:00'), findsNWidgets(2));
     expect(chartBars(), findsNWidgets(7));
   });
@@ -233,5 +239,74 @@ void main() {
       ),
       findsNothing,
     );
+  });
+
+  testWidgets(
+    'weekday initials share one baseline across empty and held days',
+    (tester) async {
+      _useWindow(tester, const Size(360, 800));
+      await repo.insert(seconds: 60, startedAt: at(9));
+      await pumpHistory(tester);
+
+      // Clock is Monday: index 0 is an empty Tuesday, index 6 is a held Monday.
+      final emptyDay = tester.getRect(find.byKey(const Key('day-initial-0')));
+      final heldDay = tester.getRect(find.byKey(const Key('day-initial-6')));
+      expect(emptyDay.top, closeTo(heldDay.top, 0.5));
+      expect(emptyDay.bottom, closeTo(heldDay.bottom, 0.5));
+    },
+  );
+
+  testWidgets('chart baseline aligns with the page text spine', (tester) async {
+    _useWindow(tester, const Size(360, 800));
+    await pumpHistory(tester);
+
+    final heading = tester.getTopLeft(find.text('History')).dx;
+    final chart = tester.getTopLeft(find.byKey(const Key('day-bars'))).dx;
+    expect(chart, closeTo(heading, 0.5));
+  });
+
+  testWidgets('day headings lead with Today, Yesterday and a short date', (
+    tester,
+  ) async {
+    await repo.insert(seconds: 60, startedAt: at(9));
+    await repo.insert(
+      seconds: 45,
+      startedAt: at(9).subtract(const Duration(days: 1)),
+    );
+    await repo.insert(
+      seconds: 30,
+      startedAt: at(9).subtract(const Duration(days: 2)),
+    );
+    await pumpHistory(tester);
+
+    expect(find.text('Today, 1:00 total'), findsOneWidget);
+    expect(find.text('Yesterday, 0:45 total'), findsOneWidget);
+    expect(find.text('Sat 14 Nov, 0:30 total'), findsOneWidget);
+  });
+
+  testWidgets('hold rows stay compact without shrinking the delete target', (
+    tester,
+  ) async {
+    _useWindow(tester, const Size(360, 800));
+    await repo.insert(seconds: 60, startedAt: at(9));
+    await pumpHistory(tester);
+
+    final rowText = find.descendant(
+      of: find.byType(ListTile),
+      matching: find.text('1:00'),
+    );
+    final tile = find.ancestor(of: rowText, matching: find.byType(ListTile));
+    expect(tester.getSize(tile).height, lessThanOrEqualTo(58));
+    final deleteTarget = tester.getSize(find.byTooltip('Delete hold'));
+    expect(deleteTarget.width, greaterThanOrEqualTo(48));
+    expect(deleteTarget.height, greaterThanOrEqualTo(48));
+  });
+
+  test('day headings stay calendar-correct across a DST spring-forward', () {
+    // Europe/Paris springs forward on 2026-03-29: local midnights either side
+    // are only 23 hours apart, which must still read as "Yesterday".
+    final now = DateTime(2026, 3, 30, 9);
+    expect(formatDayHeading('2026-03-29', now, 60), 'Yesterday, 1:00 total');
+    expect(formatDayHeading('2026-03-28', now, 30), 'Sat 28 Mar, 0:30 total');
   });
 }

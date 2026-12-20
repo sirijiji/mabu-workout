@@ -51,6 +51,26 @@ void main() {
     );
   });
 
+  test(
+    'the stance shadow is a square RGBA icon bundled under assets/images',
+    () {
+      final file = File('assets/images/mabu-stance.png');
+      expect(file.existsSync(), isTrue);
+      final bytes = file.readAsBytesSync();
+      expect(bytes.sublist(0, 8), [137, 80, 78, 71, 13, 10, 26, 10]);
+      // PNG IHDR: 8-byte signature, 4-byte length, 4-byte type, then w/h.
+      int u32(int at) =>
+          (bytes[at] << 24) |
+          (bytes[at + 1] << 16) |
+          (bytes[at + 2] << 8) |
+          bytes[at + 3];
+      expect(u32(16), 384);
+      expect(u32(20), 384);
+      expect(bytes[25], 6, reason: 'RGBA with a transparent background');
+      expect(file.lengthSync(), lessThan(100 * 1024));
+    },
+  );
+
   testWidgets('the 馬步 mark asks for a font that has those glyphs', (
     tester,
   ) async {

@@ -19,8 +19,12 @@ class MabuTheme {
   static const text = Color(0xFFF2EADA);
   static const muted = Color(0xFFB9AC97);
 
-  // One warm accent, one earned glaze.
+  // One warm accent, one earned glaze. actionText is the lighter cut of
+  // cinnabar used for text actions: it clears AA on the dialog surface as well
+  // as on the ink page (5.3:1 and 5.8:1), where raw cinnabar only reaches 4.3:1
+  // on surface.
   static const cinnabar = Color(0xFFD65A3A);
+  static const actionText = Color(0xFFE07052);
   static const celadon = Color(0xFF8FBF9F);
   static const danger = Color(0xFFE5654A);
   static const onDanger = ink;
@@ -295,7 +299,7 @@ class MabuTheme {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: cinnabar,
+          foregroundColor: actionText,
           textStyle: const TextStyle(
             fontFamily: sans,
             fontWeight: FontWeight.w600,
@@ -321,15 +325,83 @@ class MabuTheme {
           (states) => states.contains(WidgetState.selected) ? cinnabar : border,
         ),
       ),
-      timePickerTheme: const TimePickerThemeData(
-        dialBackgroundColor: ink,
-        dialHandColor: cinnabar,
-        dialTextColor: text,
+      // The picker is part of the printed page, not a Material sheet: a 4 px
+      // ruled dialog, ink fields, serif tabular figures, and paper (never
+      // cinnabar fill) for the selected value. Input mode is the default in
+      // Settings; the dial toggle remains fully themed as a quiet fallback.
+      timePickerTheme: TimePickerThemeData(
+        backgroundColor: surface,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(4),
+          side: const BorderSide(color: border),
+        ),
+        padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
+        helpTextStyle: const TextStyle(
+          fontFamily: serif,
+          fontSize: 22,
+          fontWeight: FontWeight.w600,
+          height: 1.1,
+          color: text,
+        ),
         hourMinuteColor: ink,
         hourMinuteTextColor: text,
-        dayPeriodColor: ink,
-        dayPeriodTextColor: text,
+        hourMinuteTextStyle: const TextStyle(
+          fontFamily: serif,
+          fontSize: 40,
+          fontWeight: FontWeight.w600,
+          height: 1.1,
+          color: text,
+          fontFeatures: [FontFeature.tabularFigures()],
+        ),
+        hourMinuteShape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(8),
+          side: const BorderSide(color: border),
+        ),
+        inputDecorationTheme: InputDecorationThemeData(
+          filled: true,
+          fillColor: ink,
+          contentPadding: EdgeInsets.zero,
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(8),
+            borderSide: const BorderSide(color: border),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(8),
+            borderSide: const BorderSide(color: actionText, width: 2),
+          ),
+          errorBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(8),
+            borderSide: const BorderSide(color: danger),
+          ),
+          focusedErrorBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(8),
+            borderSide: const BorderSide(color: danger, width: 2),
+          ),
+        ),
+        dialBackgroundColor: ink,
+        dialHandColor: text,
+        dialTextColor: WidgetStateColor.resolveWith(
+          (states) => states.contains(WidgetState.selected) ? ink : text,
+        ),
+        dialTextStyle: bodyLargeStyle.copyWith(fontWeight: FontWeight.w500),
         entryModeIconColor: muted,
+        cancelButtonStyle: TextButton.styleFrom(
+          foregroundColor: actionText,
+          textStyle: const TextStyle(
+            fontFamily: sans,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0.4,
+          ),
+        ),
+        confirmButtonStyle: TextButton.styleFrom(
+          foregroundColor: actionText,
+          textStyle: const TextStyle(
+            fontFamily: sans,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0.4,
+          ),
+        ),
       ),
       progressIndicatorTheme: const ProgressIndicatorThemeData(
         color: cinnabar,
@@ -344,6 +416,7 @@ class MabuTheme {
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.all(Radius.circular(4)),
+          side: BorderSide(color: border),
         ),
       ),
       dividerTheme: const DividerThemeData(
@@ -354,7 +427,10 @@ class MabuTheme {
       snackBarTheme: SnackBarThemeData(
         backgroundColor: surface,
         elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(4),
+          side: const BorderSide(color: border),
+        ),
         contentTextStyle: bodyMediumStyle.copyWith(color: text),
       ),
     );

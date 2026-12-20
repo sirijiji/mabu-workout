@@ -117,6 +117,22 @@ void main() {
     );
   });
 
+  testWidgets('Train uses the stance glyph, not the accessibility icon', (
+    tester,
+  ) async {
+    usePhoneSize(tester);
+    final repo = SessionRepository(AppDatabase());
+    final built = await makeTestController();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ShellScreen(repo: repo, controller: built.controller),
+      ),
+    );
+
+    expect(find.byIcon(Icons.accessibility_new), findsNothing);
+    expect(find.byKey(const Key('stance-nav-icon')), findsOneWidget);
+  });
+
   testWidgets('expanded windows get a navigation rail, not a bottom bar', (
     tester,
   ) async {
@@ -134,6 +150,7 @@ void main() {
 
     expect(find.byType(NavigationRail), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
+    expect(find.byKey(const Key('stance-nav-icon')), findsOneWidget);
 
     await tester.tap(find.byIcon(Icons.history));
     await tester.pumpAndSettle();

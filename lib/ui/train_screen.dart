@@ -99,11 +99,10 @@ class _TrainScreenState extends State<TrainScreen> {
         builder: (context, constraints) {
           const padding = 24.0;
           final compact = constraints.maxHeight < 560;
-          // In a short window at a large text scale the seal would push the
-          // ledger into a clipped scroll. It yields so the numbers and the
-          // action both stay on the first paint.
-          final showMark =
-              !compact || MediaQuery.textScalerOf(context).scale(1) <= 1.3;
+          // In a short window the seal would push the ledger below the fold,
+          // at every text scale. It yields so the numbers and the action both
+          // stay on the first paint.
+          final showMark = !compact;
           final practice = <Widget>[
             if (showMark) ...[
               const SealMark(size: 148),
@@ -228,33 +227,38 @@ class _LedgerBand extends StatelessWidget {
         ),
       ),
       padding: const EdgeInsets.symmetric(vertical: 14),
-      child: Row(
-        children: [
-          Expanded(
-            child: _LedgerStat(
-              key: const Key('stat-Best'),
-              label: 'Best',
-              value: formatDuration(best),
+      // IntrinsicHeight lets the rules stretch to the full stat block, so a
+      // large text scale cannot leave short floating stubs between columns.
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: _LedgerStat(
+                key: const Key('stat-Best'),
+                label: 'Best',
+                value: formatDuration(best),
+              ),
             ),
-          ),
-          const _LedgerRule(),
-          Expanded(
-            child: _LedgerStat(
-              key: const Key('stat-Streak'),
-              label: 'Streak',
-              value: streak == 1 ? '1 day' : '$streak days',
-              valueColor: streak > 0 ? MabuTheme.celadon : null,
+            const _LedgerRule(),
+            Expanded(
+              child: _LedgerStat(
+                key: const Key('stat-Streak'),
+                label: 'Streak',
+                value: streak == 1 ? '1 day' : '$streak days',
+                valueColor: streak > 0 ? MabuTheme.celadon : null,
+              ),
             ),
-          ),
-          const _LedgerRule(),
-          Expanded(
-            child: _LedgerStat(
-              key: const Key('stat-Today'),
-              label: 'Today',
-              value: formatDuration(today),
+            const _LedgerRule(),
+            Expanded(
+              child: _LedgerStat(
+                key: const Key('stat-Today'),
+                label: 'Today',
+                value: formatDuration(today),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -278,6 +282,7 @@ class _LedgerStat extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8),
       child: Column(
         mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
           // A large font scale cannot widen three columns, so the numeral
           // shrinks to the column rather than overflowing it.
@@ -311,7 +316,11 @@ class _LedgerRule extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(width: 1, height: 42, color: MabuTheme.border);
+    return Container(
+      key: const Key('ledger-rule'),
+      width: 1,
+      color: MabuTheme.border,
+    );
   }
 }
 

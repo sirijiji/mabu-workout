@@ -8,6 +8,46 @@ import '../models/session.dart';
 import 'seal_mark.dart';
 import 'theme.dart';
 
+const _weekdayShort = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const _monthShort = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
+
+/// Day-group heading in local, scannable form: `Today, 0:49 total`,
+/// `Yesterday, 1:35 total`, then `Mon 30 Nov, 5:00 total` (with the year only
+/// when it is not the current one).
+String formatDayHeading(String isoDate, DateTime now, int total) {
+  final date = DateTime.parse(isoDate);
+  // Compare calendar days in UTC, not local midnights: a DST transition makes
+  // local midnights 23 or 25 hours apart and would shift "Today"/"Yesterday".
+  final today = DateTime.utc(now.year, now.month, now.day);
+  final day = DateTime.utc(date.year, date.month, date.day);
+  final daysAgo = today.difference(day).inDays;
+  final String label;
+  if (daysAgo == 0) {
+    label = 'Today';
+  } else if (daysAgo == 1) {
+    label = 'Yesterday';
+  } else {
+    final short =
+        '${_weekdayShort[date.weekday - 1]} ${date.day} '
+        '${_monthShort[date.month - 1]}';
+    label = date.year == now.year ? short : '$short ${date.year}';
+  }
+  return '$label, ${formatDuration(total)} total';
+}
+
 /// History tab: last-7-days bars on top, holds grouped by day below.
 /// Long-press a hold to delete it (with confirmation).
 class HistoryScreen extends StatefulWidget {
@@ -107,7 +147,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
         itemBuilder: (context, index) {
           final row = rows[index];
           return switch (row) {
-            _DayHeaderRow() => _DayHeader(date: row.date, total: row.total),
+            _DayHeaderRow() => _DayHeader(
+              date: row.date,
+              total: row.total,
+              now: (widget.clock ?? DateTime.now)(),
+            ),
             _SessionRow() => _SessionTile(
               session: row.session,
               onDelete: () => _confirmDelete(row.session.id!),
@@ -131,7 +175,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
               // The week chart stays put even with no history at all; only
               // the day groups below it give way to the empty message.
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 28, 16, 20),
+                padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
                 child: Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(
@@ -412,24 +456,39 @@ class _WeekBars extends StatelessWidget {
                     Text(
                       _weekdayInitials[DateTime.parse(totals[i].date).weekday -
                           1],
+                      key: Key('day-initial-$i'),
                       style: MabuTheme.labelStyle,
                     ),
+                    const SizedBox(height: 2),
                     // Sighted users get the number too: bar height alone
-                    // cannot tell 1:00 from 1:10. Zero days keep the slot and
-                    // print nothing, so the chart stays quiet when empty.
-                    if (totals[i].seconds > 0) ...[
-                      const SizedBox(height: 2),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          formatDuration(totals[i].seconds),
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: MabuTheme.text,
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                          ),
-                        ),
-                      ),
-                    ],
+                    // cannot tell 1:00 from 1:10. Zero days keep the same
+                    // reserved slot but print nothing, so every weekday
+                    // initial sits on one baseline and the chart stays quiet
+                    // when empty. The side padding guarantees a gutter between
+                    // neighbouring totals even at a 2.0 text scale.
+                    SizedBox(
+                      height: MediaQuery.textScalerOf(context).scale(12) * 1.4,
+                      child: totals[i].seconds == 0
+                          ? null
+                          : Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                              ),
+                              child: FittedBox(
+                                key: Key('day-total-$i'),
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  formatDuration(totals[i].seconds),
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: MabuTheme.text,
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                    ),
                   ],
                 ),
               ),
@@ -459,10 +518,15 @@ class _SessionRow extends _HistoryRow {
 }
 
 class _DayHeader extends StatelessWidget {
-  const _DayHeader({required this.date, required this.total});
+  const _DayHeader({
+    required this.date,
+    required this.total,
+    required this.now,
+  });
 
   final String date;
   final int total;
+  final DateTime now;
 
   @override
   Widget build(BuildContext context) {
@@ -472,7 +536,7 @@ class _DayHeader extends StatelessWidget {
         border: Border(bottom: BorderSide(color: MabuTheme.border)),
       ),
       child: Text(
-        '$date, ${formatDuration(total)} total',
+        formatDayHeading(date, now, total),
         style: const TextStyle(
           fontFamily: MabuTheme.serif,
           fontSize: 16,
@@ -515,6 +579,9 @@ class _SessionTile extends StatelessWidget {
       trailing: IconButton(
         tooltip: 'Delete hold',
         onPressed: onDelete,
+        padding: EdgeInsets.zero,
+        // M3's default 40 px icon button misses the 48 px touch target.
+        constraints: const BoxConstraints.tightFor(width: 48, height: 48),
         icon: const Icon(Icons.delete_outline, color: MabuTheme.muted),
       ),
     );

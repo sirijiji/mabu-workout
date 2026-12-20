@@ -10,8 +10,8 @@ network permission. The database lives on the phone.
 
 | Train | Countdown | New record | History |
 |:---:|:---:|:---:|:---:|
-| <img src="docs/screenshots/train.png" width="200" alt="Train tab showing best hold 0:13, a one-day streak and 0:27 today, with a large START HOLD button"> | <img src="docs/screenshots/countdown.png" width="200" alt="Centred five-second countdown reading 4 inside a draining cinnabar ring above Cancel"> | <img src="docs/screenshots/record.png" width="200" alt="Hold at 0:14 in a celadon ring with a NEW RECORD stamp, Best 0:13 beneath, Give up and Done buttons"> | <img src="docs/screenshots/history.png" width="200" alt="History tab with the last seven days chart, Wednesday 0:49, a day header reading 2026-12-02, 0:49 total and four holds each with a delete icon"> |
-| Best, streak, today, and the one action | The countdown sits on the window centre line | Passing your best turns the ring celadon | Chart totals, day totals, and visible delete |
+| <img src="docs/screenshots/train.png" width="200" alt="Train tab showing best hold 0:13, a one-day streak and 0:10 today, with a large START HOLD button and the custom stance glyph in the Train tab"> | <img src="docs/screenshots/countdown.png" width="200" alt="Five-second countdown reading 4 inside a draining cinnabar ring beneath a dim mabu stance cue, with Cancel below"> | <img src="docs/screenshots/record.png" width="200" alt="Hold at 0:14 in a celadon ring with a NEW RECORD stamp, Best 0:13 beneath, a muted mabu stance shadow above and Give up and Done buttons"> | <img src="docs/screenshots/history.png" width="200" alt="History tab with the last seven days chart, a day header reading Wed 2 Dec, 0:49 total and four holds each with a delete icon"> |
+| Best, streak, today, and the one action | A dim stance cue shows the pose before the hold begins | Passing your best turns the ring celadon | Seven-day chart, local day headings, and visible delete |
 
 ## What it does
 
@@ -20,24 +20,33 @@ START HOLD button opens the timer.
 
 **The timer** — a 5-second countdown ("Get into your 馬步") with a ring that
 drains away, then a drift-free count-up from the moment the hold really began.
-The ring fills against your personal best; the instant you pass it the ring
-turns celadon and a stamped NEW RECORD mark fades in, so a record is noticed
-without being announced. A short haptic marks the start of the hold and the
-first instant of a record. Done freezes the duration and asks `Hold 1:23. Save?`;
+The countdown shows a dim 72 px stance cue above the ring so you can settle
+into the pose. While the hold runs, the silhouette becomes a full 96 px muted
+shadow, stacked above the ring on tall windows and set beside it on short
+wide ones. The ring fills against your personal best;
+the instant you pass it the ring turns celadon and a stamped NEW RECORD mark
+fades in, so a record is noticed without being announced. A short haptic marks
+the start of the hold and the first instant of a record. Done freezes the duration and asks `Hold 1:23. Save?`;
 Discard or the back gesture asks before throwing a hold away. The screen stays
 awake for the whole hold; if the OS refuses the wakelock the timer keeps
 running anyway.
 
 **History** — the last seven days as bars in seconds (a 40-second day is
-visible, not a sliver of a minute), each day's total printed beneath its bar,
-then every hold grouped by day as `2026-11-27, 4:30 total`. Each row carries a
-visible delete icon, and long-press also deletes after a confirmation. A fresh
+visible, not a sliver of a minute), each day's total printed beneath its bar.
+Zero days keep the weekday row on one baseline and print no number; at a 2.0
+text scale the totals keep a gutter and never touch. Holds are grouped under
+`Today, 0:49 total`, `Yesterday, 1:35 total`, or `Mon 30 Nov, 5:00 total`
+(the year appears only when it is not the current one). Each row carries a
+48 px delete target, and long-press also deletes after a confirmation. A fresh
 install shows the chart and a short empty message with a Start a hold button.
 
-**Settings** — a daily reminder at a time you pick (18:00 by default). On
-Android 13+ the app asks for notification permission; if you refuse, the switch
-falls back to off, nothing is scheduled, and a snackbar says why. The reminder
-survives reboots and app updates.
+**Settings** — a daily reminder at a time you pick (18:00 by default). Both
+rows share a leading icon and one text spine; at large text the time sits
+below its label. Tapping the time opens a flat, ruled 24-hour input dialog in
+the same ink and serif as the rest of the app, with a themed dial as a toggle.
+On Android 13+ the app asks for notification permission; if you refuse, the
+switch falls back to off, nothing is scheduled, and a snackbar says why. The
+reminder survives reboots and app updates.
 
 Every hold is saved locally in SQLite. A streak counts consecutive days ending
 today — or ending yesterday, if you have not trained yet today, so the streak
@@ -53,16 +62,21 @@ is never broken by the day still in progress.
 | nav ink | `#12100C` | navigation bar and rail |
 | paper / muted | `#F2EADA` / `#B9AC97` | copy and labels (15.4:1 / 8.3:1 on ink) |
 | cinnabar | `#D65A3A` | seal, values, ring, the one filled action |
+| cinnabar text | `#E07052` | text-only actions on ink and dialog surface |
 | celadon | `#8FBF9F` | streak, record ring and stamp, saved check |
 
 Source Serif 4 carries the display, numerals and headings; Noto Sans carries
 interface copy and labels; a two-glyph subset of Noto Serif SC
 (`assets/fonts/MabuCJK-Subset.ttf`, 3.7 kB) draws 馬步, see
-`assets/fonts/FONTS.md`. The page is ruled with hairlines rather than carded,
+`assets/fonts/FONTS.md`. The countdown and running hold also show a locally
+generated, paper-toned mabu stance shadow (`assets/images/mabu-stance.png`,
+provenance in `docs/mabu-stance.md`), and the Train tab uses a small custom
+stance glyph drawn in code. The page is ruled with hairlines rather than carded,
 one filled cinnabar surface is allowed per screen, celadon is reserved for what
-is earned, and a tiled paper grain sits over the whole app. There are no
-shadows, gradients or glows, and nothing animates forever.
-`DESIGN.md` is the full system.
+is earned, and a tiled paper grain sits over the whole app. On a short window
+the seal yields so the ledger and START HOLD stay above the fold. There are no
+shadows, gradients or glows, and nothing animates forever. `DESIGN.md` is the
+full system.
 
 ## Stack
 
@@ -117,7 +131,7 @@ and VIBRATE — nothing else.
 android/app/src/main/res/    launch themes (ink, light + dark, v31 splash), icons
 assets/fonts/                Source Serif 4, Noto Sans, MabuCJK subset + OFL licences
 assets/icon/                 source icon (cinnabar seal with 馬 on the ink tile)
-assets/images/               tiled paper grain overlay
+assets/images/               tiled paper grain overlay, mabu stance shadow icon
 lib/
   data/       app_database (schema, path), session_repository (CRUD + aggregates), stats (pure)
   models/     session

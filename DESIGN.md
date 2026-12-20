@@ -9,6 +9,7 @@ colors:
   paper: "#F2EADA"
   muted: "#B9AC97"
   cinnabar: "#D65A3A"
+  cinnabar-text: "#E07052"
   celadon: "#8FBF9F"
   error: "#E5654A"
 typography:
@@ -140,13 +141,17 @@ few words, and it never fidgets.
 
 A single ink ground, warm paper text, one cinnabar accent and one celadon
 glaze. Contrast is measured against the ink ground: paper 15.4:1, muted 8.3:1,
-cinnabar 4.7:1, celadon 8.9:1, and ink on cinnabar 4.7:1.
+cinnabar 4.7:1, cinnabar-text 5.8:1, celadon 8.9:1, and ink on cinnabar 4.7:1.
+Cinnabar-text is the lighter cut for text actions: on the dialog surface it is
+5.3:1, where raw cinnabar would only reach 4.3:1.
 
 ### Primary
 
 - **Cinnabar** (#D65A3A): the seal frame, the 馬步 characters, stat values, the
   live ring, the record-free state, the active navigation icon, and the one
   filled action per screen. It is the only warm colour in the product.
+- **Cinnabar Text** (#E07052): text-only actions (Cancel, Discard, OK) where
+  they sit on ink or on the dialog surface. Never a fill, border or glyph.
 
 ### Secondary
 
@@ -224,17 +229,19 @@ and the reminder time use tabular figures.
 Single column, phone first, vertically centred. Train is a centred column with
 24 px padding: a 148 px seal, a sans subtitle, a ruled three-column ledger band,
 a 48 px gap, then a full-width 64 px action. Timer centres one ring, 220 px in
-the countdown and up to 280 px while running, with actions below. History opens
+the countdown and up to 280 px while running, with actions below; while the
+hold runs, the 96 px stance shadow joins the ring above it when the window is
+tall enough, or beside it when the window is short but wide. History opens
 with a serif heading and a 28 x 2 px cinnabar rule, then the week chart on a
 ruled baseline, then a virtualised list of day headings and holds. Settings
 opens with the same heading and rule, then a ruled reminder row and time row.
 
 The spacing rhythm is 8, 12, 16, 24, 32, 48. Padding is generous because the
 phone sits at a distance during a hold. From 600 dp the bottom bar becomes a
-navigation rail. Train caps its column at 560 px; History and Settings cap
+navigation rail. Train and Settings cap their column at 560 px; History caps
 content at 840 px and the week chart at 560 px. On a short window (under 560 px
-tall) the practice scrolls above a pinned START HOLD. Above a 1.3 text scale in
-that short window the seal yields, so the ledger and the action both survive.
+tall) the seal yields at every text scale, so the ledger and the pinned START
+HOLD both stay on the first paint.
 
 ### Named Rules
 
@@ -274,7 +281,8 @@ ring and the switch knob.
   uppercase. Press scales the whole surface to 0.98 over 120 ms, or not at all
   when animations are disabled.
 - **Secondary:** transparent with a 1 px hairline border and muted label.
-- **Text:** cinnabar label, no fill, no border.
+- **Text:** cinnabar-text label, no fill, no border; clears AA on both ink and
+  the dialog surface.
 - **Dialog primary:** the same filled cinnabar rectangle, used for Save and
   Delete.
 
@@ -289,18 +297,22 @@ has one semantic-free string and only MabuCJK draws it. It uses
 ### Ledger Band
 
 Three equal columns between a top and bottom hairline, separated by 1 px
-vertical rules 42 px tall. Value first (serif 26, cinnabar; celadon for a live
+vertical rules that stretch to the full height of the stat block through an
+intrinsic-height row. Value first (serif 26, cinnabar; celadon for a live
 streak), then the uppercase label 4 px below. No card fills, no gaps wider than
 the rules. A large text scale shrinks the value inside its column rather than
-overflowing it.
+overflowing it, while the rules keep spanning the taller block.
 
 ### Navigation
 
 Material 3 bar on nav ink with a 1 px top hairline, three destinations: Train,
 History, Settings. No indicator pill. The selected icon is cinnabar and its
 label paper; inactive icons and labels are muted. Twenty-four px icons, 12 px
-labels. From 600 dp the same destinations move to a rail. The shell is an
-IndexedStack, so tab state survives switching.
+labels. Train carries a custom one-colour horse-stance glyph (head, upright
+torso, fists at the waist, wide bent legs) that inherits the navigation icon
+theme; History keeps the clock-arrow and Settings the gear. From 600 dp the
+same destinations move to a rail. The shell is an IndexedStack, so tab state
+survives switching.
 
 ### Timer Ring (signature)
 
@@ -316,22 +328,45 @@ celadon outline, 2 px radius, uppercase 12 px, 2.4 tracking) fades in over
 start and the first instant of a record each cue one short haptic; the record
 cue fires once per hold, never on every tick.
 
+### Stance Shadow (signature)
+
+The icon is `assets/images/mabu-stance.png`, a 384 x 384 RGBA PNG generated
+locally in ComfyUI with Z-Image Turbo (provenance and prompt in
+`docs/mabu-stance.md`). It is tinted muted, stays out of semantics, and fades
+in once per phase over 360 ms.
+
+- **Countdown cue:** a 72 px, 68 percent opacity version sits between "Get into
+  your 馬步" and the ring, so the pose is shown while there is still time to
+  take it. It yields when the window is under 520 px tall.
+- **Running shadow:** a 96 px full-strength version joins the running ring. It
+  stacks 16 px above the ring when the ring area is tall enough for a 200 px
+  ring, moves 24 px beside the ring when the window is short but wide enough
+  (at least 96 + 24 + 160 px), and hides only when neither pairing fits. Shadow
+  and ring are centred as one cluster; the ring keeps its 280 px cap.
+
 ### Week Bars (signature)
 
 Seven equal slots on a 48 px track, seconds as the unit, so a 40 second day is
 visible. A day with holds is an 18 px-wide cinnabar tally stroke with 2 px top
 corners; a zero day is a 2 px hairline stub. A continuous 1 px baseline runs
-under every slot. A one-letter weekday initial in the label style sits 8 px
-below; a day with holds prints its total beneath it in tabular 12, so bar
-height never has to be read on its own. Zero days print nothing. The chart
-stays visible when history is empty.
+under every slot, aligned with the 24 px page text spine. A one-letter weekday
+initial in the label style sits 8 px below; a day with holds prints its total
+beneath it in tabular 12, so bar height never has to be read on its own. The
+total line is a reserved slot whose height follows the text scale, so zero
+days keep their initial on the same baseline and print no number. Each total
+keeps a horizontal gutter and scales down inside its own slot, so totals never
+touch at 2.0 text scale. The chart stays visible when history is empty.
 
 ### History Rows
 
-A day heading is serif 16 w600 in paper over a bottom hairline, reading
-`2026-11-27, 4:30 total`. A hold row is a 3 x 20 px cinnabar tally stroke
-followed by the duration in serif 18 tabular, with a visible delete icon in
-muted. Long press also deletes, after the same confirmation.
+A day heading is serif 16 w600 in paper over a bottom hairline. Recent days
+read `Today, 0:49 total` and `Yesterday, 1:35 total`; older days read
+`Mon 30 Nov, 5:00 total`, adding the year only when it is not the current one.
+Day differences are computed from UTC calendar dates so a 23 or 25 hour DST
+day never shifts Today/Yesterday.
+A hold row is a 3 x 20 px cinnabar tally stroke followed by the duration in
+serif 18 tabular, with a visible delete icon in muted whose touch target is
+48 x 48 px. Long press also deletes, after the same confirmation.
 
 While the first query runs, the heading and a ruled skeleton hold the layout
 instead of a bare spinner. With no holds, the seal and "No holds yet." sit
@@ -341,9 +376,20 @@ scale or a short landscape window never clips the message.
 
 ### Settings
 
-Ruled rows, not cards: a top and bottom hairline around the reminder switch,
-with the cinnabar switch track; the time row shows a serif 20 tabular time in
-paper and opens the forced 24-hour Material picker on ink with a cinnabar hand.
+Ruled rows, not cards, capped at 560 px like the practice column: a top and
+bottom hairline around the reminder switch, with the cinnabar switch track.
+Both rows open with a 24 px muted icon (bell, alarm) so their titles share one
+text spine. The time row shows a serif 20 tabular time in paper; above a 1.3
+text scale the time drops beneath the label so no word breaks mid-word.
+
+Tapping the time opens the forced 24-hour picker, which belongs to the same
+page: a 4 px radius surface dialog with a 1 px hairline and no elevation. Input
+mode is the default, with two ink fields (serif 40 tabular numerals), a serif
+22 dialog title and uppercase labels. Text actions use cinnabar-text. The dial
+toggle stays available and themed with an ink dial plate, paper hand and paper
+selected value, so no selector becomes a second filled cinnabar surface. The Material picker's fixed
+geometry caps its own title and labels at 1.2x so the dialog cannot overflow
+at a 2.0 system text scale.
 
 ### Splash
 
@@ -374,6 +420,10 @@ icon is a white 馬 alpha mask at every drawable density.
 - **Do** respect `MediaQuery.disableAnimationsOf`; collapse tweens to zero.
 - **Do** keep the paper grain overlay above the app, non-interactive and
   outside the semantics tree.
+- **Do** use the stance shadow as a dimmed countdown cue and a full-strength
+  hold companion, pairing it beside the ring before hiding it.
+- **Do** keep generated icon provenance beside the design docs, not in
+  `assets/`.
 
 ### Don't:
 

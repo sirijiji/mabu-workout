@@ -5,6 +5,7 @@ import '../services/settings_controller.dart';
 import '../services/wakelock_service.dart';
 import 'history_screen.dart';
 import 'settings_screen.dart';
+import 'stance_icon.dart';
 import 'theme.dart';
 import 'train_screen.dart';
 
@@ -35,14 +36,17 @@ class _ShellScreenState extends State<ShellScreen> {
   int _index = 0;
 
   static const _destinations = [
-    NavigationDestination(icon: Icon(Icons.accessibility_new), label: 'Train'),
+    NavigationDestination(
+      icon: StanceIcon(key: Key('stance-nav-icon')),
+      label: 'Train',
+    ),
     NavigationDestination(icon: Icon(Icons.history), label: 'History'),
     NavigationDestination(icon: Icon(Icons.settings), label: 'Settings'),
   ];
 
   static const _railDestinations = [
     NavigationRailDestination(
-      icon: Icon(Icons.accessibility_new),
+      icon: StanceIcon(key: Key('stance-nav-icon')),
       label: Text('Train'),
     ),
     NavigationRailDestination(

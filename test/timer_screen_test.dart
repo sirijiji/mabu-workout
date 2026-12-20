@@ -433,6 +433,31 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets(
+    'the stance cue is shown in the countdown and the shadow in the hold',
+    (tester) async {
+      await pumpTimer(tester);
+
+      // The countdown teaches the stance with a smaller cue above the ring.
+      final cue = find.byKey(const Key('stance-shadow'));
+      expect(cue, findsOneWidget);
+      final cueImage = tester.widget<Image>(cue);
+      expect(
+        (cueImage.image as AssetImage).assetName,
+        'assets/images/mabu-stance.png',
+      );
+      expect(cueImage.excludeFromSemantics, isTrue);
+      expect(tester.getSize(cue).width, lessThanOrEqualTo(80));
+
+      await advance(tester, const Duration(seconds: 5));
+
+      // Once the hold runs, the shadow takes its full 96 px size.
+      final shadow = find.byKey(const Key('stance-shadow'));
+      expect(shadow, findsOneWidget);
+      expect(tester.getSize(shadow).width, closeTo(96, 0.5));
+    },
+  );
+
   testWidgets('wakelock failure never interrupts the hold', (tester) async {
     wakelock.failFirstEnable = true;
     await pumpTimer(tester);

@@ -315,6 +315,10 @@ class _CountdownView extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         const padding = 24.0;
+        const cueSize = 72.0;
+        // On a short window the countdown keeps its ring and Cancel only; the
+        // pose cue yields rather than pushing them into a scroll.
+        final showCue = constraints.maxHeight >= 520;
         final ringSize = math.min(
           220.0,
           math.max(0.0, constraints.maxWidth - padding * 2),
@@ -340,7 +344,18 @@ class _CountdownView extends StatelessWidget {
                         fontFamilyFallback: MabuTheme.cjkFallback,
                       ),
                     ),
-                    const SizedBox(height: 32),
+                    if (showCue) ...[
+                      const SizedBox(height: 12),
+                      // A smaller, dimmer stance cue teaches the pose while
+                      // the countdown gives the user time to settle into it.
+                      _StanceShadow(
+                        size: cueSize,
+                        reduceMotion: reduceMotion,
+                        dim: true,
+                      ),
+                      const SizedBox(height: 20),
+                    ] else
+                      const SizedBox(height: 32),
                     SizedBox(
                       width: ringSize,
                       height: ringSize,
@@ -440,32 +455,78 @@ class _RunningView extends StatelessWidget {
         return Column(
           children: [
             // The ring yields to the actions: in landscape or at a large font
-            // scale it shrinks instead of pushing Done off screen.
+            // scale it shrinks instead of pushing Done off screen. While the
+            // hold runs, the stance shadow joins the ring: stacked above it
+            // when the window is tall, beside it when the window is short but
+            // wide, and only hidden when neither pairing fits.
             Expanded(
               child: LayoutBuilder(
                 builder: (context, ringConstraints) {
-                  final ringSize = math.min(
-                    280.0,
-                    math.min(
-                      ringConstraints.maxWidth,
-                      ringConstraints.maxHeight,
+                  const stanceSize = 96.0;
+                  const stackedGap = 16.0;
+                  const sideGap = 24.0;
+                  const minStackedRing = 200.0;
+                  const minSideRing = 160.0;
+                  final width = ringConstraints.maxWidth;
+                  final height = ringConstraints.maxHeight;
+                  final stacked =
+                      height >= stanceSize + stackedGap + minStackedRing;
+                  final sideBySide =
+                      !stacked && width >= stanceSize + sideGap + minSideRing;
+                  final double ringSize;
+                  if (stacked) {
+                    ringSize = math.min(
+                      280.0,
+                      math.min(width, height - stanceSize - stackedGap),
+                    );
+                  } else if (sideBySide) {
+                    ringSize = math.min(
+                      280.0,
+                      math.min(height, width - stanceSize - sideGap),
+                    );
+                  } else {
+                    ringSize = math.min(280.0, math.min(width, height));
+                  }
+                  final ring = SizedBox(
+                    width: ringSize,
+                    height: ringSize,
+                    child: _HoldingRing(
+                      size: ringSize,
+                      progress: _progress,
+                      accent: accent,
+                      elapsed: elapsed,
+                      best: best,
+                      isRecord: _isRecord,
+                      reduceMotion: reduceMotion,
                     ),
                   );
-                  return Center(
-                    child: SizedBox(
-                      width: ringSize,
-                      height: ringSize,
-                      child: _HoldingRing(
-                        size: ringSize,
-                        progress: _progress,
-                        accent: accent,
-                        elapsed: elapsed,
-                        best: best,
-                        isRecord: _isRecord,
-                        reduceMotion: reduceMotion,
-                      ),
-                    ),
+                  final shadow = _StanceShadow(
+                    size: stanceSize,
+                    reduceMotion: reduceMotion,
                   );
+                  final Widget content;
+                  if (stacked) {
+                    content = Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        shadow,
+                        const SizedBox(height: stackedGap),
+                        ring,
+                      ],
+                    );
+                  } else if (sideBySide) {
+                    content = Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        shadow,
+                        const SizedBox(width: sideGap),
+                        ring,
+                      ],
+                    );
+                  } else {
+                    content = ring;
+                  }
+                  return Center(child: content);
                 },
               ),
             ),
@@ -499,6 +560,46 @@ class _RunningView extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+/// The stance shadow: a paper-toned silhouette of a horse stance, treated as a
+/// figure on the hall wall. It appears as a dim cue during the countdown and
+/// at full strength while the hold runs. Decorative only, so it stays out of
+/// semantics. It fades in once per phase; reduced motion shows it immediately.
+class _StanceShadow extends StatelessWidget {
+  const _StanceShadow({
+    required this.size,
+    required this.reduceMotion,
+    this.dim = false,
+  });
+
+  final double size;
+  final bool reduceMotion;
+  final bool dim;
+
+  static const asset = 'assets/images/mabu-stance.png';
+
+  @override
+  Widget build(BuildContext context) {
+    final image = Image.asset(
+      asset,
+      key: const Key('stance-shadow'),
+      width: size,
+      height: size,
+      color: MabuTheme.muted,
+      filterQuality: FilterQuality.medium,
+      excludeFromSemantics: true,
+    );
+    final peakOpacity = dim ? 0.68 : 1.0;
+    if (reduceMotion) return Opacity(opacity: peakOpacity, child: image);
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0, end: peakOpacity),
+      duration: const Duration(milliseconds: 360),
+      curve: Curves.easeOut,
+      builder: (context, value, child) => Opacity(opacity: value, child: child),
+      child: image,
     );
   }
 }
