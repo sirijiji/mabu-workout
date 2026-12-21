@@ -1,7 +1,9 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mabu_workout/content/stance_guide.dart';
 import 'package:mabu_workout/data/app_database.dart';
 import 'package:mabu_workout/data/session_repository.dart';
+import 'package:mabu_workout/services/audio_cue_service.dart';
 import 'package:mabu_workout/ui/theme.dart';
 import 'package:mabu_workout/ui/timer_screen.dart';
 import 'package:material_ui/material_ui.dart';
@@ -46,16 +48,47 @@ void main() {
     clock = FakeClock();
   });
 
-  Future<void> pumpTimer(WidgetTester tester) async {
+  Future<void> pumpTimer(
+    WidgetTester tester, {
+    AudioCuePlayer? audioCues,
+    bool audioCuesEnabled = true,
+  }) async {
     await tester.pumpWidget(
       MaterialApp(
         home: TimerScreen(
           repo: repo,
           wakelock: wakelock,
           clock: () => clock.now,
+          audioCues: audioCues,
+          audioCuesEnabled: audioCuesEnabled,
         ),
       ),
     );
+  }
+
+  Future<void> pumpGuided(
+    WidgetTester tester,
+    StanceLevel level, {
+    int setNumber = 1,
+    int? setCount,
+    AudioCuePlayer? audioCues,
+    bool audioCuesEnabled = true,
+  }) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: TimerScreen(
+          repo: repo,
+          wakelock: wakelock,
+          clock: () => clock.now,
+          guidedLevel: level,
+          setNumber: setNumber,
+          setCount: setCount ?? level.sessionSets,
+          audioCues: audioCues,
+          audioCuesEnabled: audioCuesEnabled,
+        ),
+      ),
+    );
+    await tester.pump();
   }
 
   /// Move the injected clock forward [d] and pump [d] of fake-async time,
@@ -83,13 +116,13 @@ void main() {
     expect(find.textContaining('Get into your'), findsOneWidget);
 
     await advance(tester, const Duration(seconds: 5));
-    expect(mainReadout(text: '0:00'), findsOneWidget);
+    expect(mainReadout(text: '0s'), findsOneWidget);
 
     await advance(tester, const Duration(minutes: 1, seconds: 1));
 
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('1:01'), findsWidgets);
+    expect(find.textContaining('1m 1s'), findsWidgets);
 
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
@@ -170,9 +203,9 @@ void main() {
     tester,
   ) async {
     await pumpTimer(tester);
-    expect(find.text('5'), findsOneWidget);
+    expect(find.text('5s'), findsOneWidget);
 
-    for (final shown in ['4', '3', '2', '1']) {
+    for (final shown in ['4s', '3s', '2s', '1s']) {
       await advance(tester, const Duration(seconds: 1));
       expect(find.text(shown), findsOneWidget);
     }
@@ -180,12 +213,12 @@ void main() {
     // is on screen with the clock already running.
     clock.advance(const Duration(seconds: 1));
     await tester.pump(const Duration(milliseconds: 200));
-    expect(find.text('1'), findsNothing);
-    expect(mainReadout(text: '0:00'), findsOneWidget);
+    expect(find.text('1s'), findsNothing);
+    expect(mainReadout(text: '0s'), findsOneWidget);
 
     // Elapsed comes from the clock, not from the number of ticks.
     await advance(tester, const Duration(seconds: 30));
-    expect(mainReadout(text: '0:30'), findsOneWidget);
+    expect(mainReadout(text: '30s'), findsOneWidget);
   });
 
   testWidgets('the countdown sits on the window centre line', (tester) async {
@@ -216,15 +249,15 @@ void main() {
     );
     await startHold(tester);
 
-    expect(mainReadout(text: '0:00'), findsOneWidget);
+    expect(mainReadout(text: '0s'), findsOneWidget);
     expect(find.text('NEW RECORD'), findsOneWidget);
 
     await advance(tester, const Duration(seconds: 15));
-    expect(mainReadout(text: '0:15'), findsOneWidget);
+    expect(mainReadout(text: '15s'), findsOneWidget);
     expect(ring(tester).color, MabuTheme.cinnabar);
 
     await advanceSettled(tester, const Duration(seconds: 16));
-    expect(mainReadout(text: '0:31'), findsOneWidget);
+    expect(mainReadout(text: '31s'), findsOneWidget);
     expect(ring(tester).color, ringColour(_green));
     expect(
       tester
@@ -250,6 +283,115 @@ void main() {
     expect(find.text('NEW RECORD'), findsOneWidget);
   });
 
+  testWidgets('guided hold shows its target and earns celadon at target', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final level = stanceLevels.first;
+    await pumpGuided(tester, level);
+
+    expect(find.text('Level 1 · target 30s'), findsOneWidget);
+    expect(find.byKey(const Key('guided-target')), findsOneWidget);
+    expect(find.bySemanticsLabel('Level 1 target progress'), findsNothing);
+
+    await advance(tester, const Duration(seconds: 5));
+    expect(find.text('Level 1 · target 30s'), findsOneWidget);
+    expect(find.bySemanticsLabel('Level 1 target progress'), findsOneWidget);
+    expect(ring(tester).value, 0);
+    expect(ring(tester).color, MabuTheme.cinnabar);
+    expect(
+      tester
+          .widget<AnimatedOpacity>(
+            find.ancestor(
+              of: find.text('TARGET'),
+              matching: find.byType(AnimatedOpacity),
+            ),
+          )
+          .opacity,
+      0,
+    );
+
+    await advanceSettled(tester, const Duration(seconds: 15));
+    expect(ring(tester).value, closeTo(0.5, 0.01));
+    expect(ring(tester).color, MabuTheme.cinnabar);
+
+    await advanceSettled(tester, const Duration(seconds: 15));
+    expect(ring(tester).value, 1);
+    expect(ring(tester).color, ringColour(_green));
+    expect(
+      tester
+          .widget<AnimatedOpacity>(
+            find.ancestor(
+              of: find.text('TARGET'),
+              matching: find.byType(AnimatedOpacity),
+            ),
+          )
+          .opacity,
+      1,
+    );
+    expect(find.text('NEW RECORD'), findsNothing);
+    semantics.dispose();
+  });
+
+  testWidgets('guided hold cues the target once, not a personal-best record', (
+    tester,
+  ) async {
+    final now = DateTime.now();
+    await repo.insert(
+      seconds: 5,
+      startedAt: DateTime(now.year, now.month, now.day, 7),
+    );
+    final calls = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'HapticFeedback.vibrate') {
+          calls.add(call.arguments as String);
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+
+    await pumpGuided(tester, stanceLevels[1]);
+    await advance(tester, const Duration(seconds: 5));
+    expect(calls, contains('HapticFeedbackType.selectionClick'));
+
+    // Passing the old 5-second best must not fire the record cue in guided mode.
+    await advance(tester, const Duration(seconds: 10));
+    expect(calls.where((c) => c == 'HapticFeedbackType.mediumImpact'), isEmpty);
+
+    await advance(tester, const Duration(seconds: 50));
+    expect(
+      calls.where((c) => c == 'HapticFeedbackType.mediumImpact').length,
+      1,
+    );
+    await advance(tester, const Duration(seconds: 5));
+    expect(
+      calls.where((c) => c == 'HapticFeedbackType.mediumImpact').length,
+      1,
+    );
+  });
+
+  testWidgets('a guided set shows its set number in countdown and hold', (
+    tester,
+  ) async {
+    await pumpGuided(tester, stanceLevels.first, setNumber: 2, setCount: 3);
+
+    expect(find.text('Set 2 of 3'), findsOneWidget);
+    expect(find.text('Level 1 · target 30s'), findsOneWidget);
+
+    await advance(tester, const Duration(seconds: 5));
+    expect(find.byType(TimerScreen), findsOneWidget);
+    expect(find.text('Set 2 of 3'), findsOneWidget);
+    expect(find.bySemanticsLabel('Level 1 target progress'), findsOneWidget);
+  });
+
   testWidgets('a tie with the best is not a record', (tester) async {
     final now = DateTime.now();
     await repo.insert(
@@ -259,8 +401,8 @@ void main() {
     await startHold(tester);
     await advanceSettled(tester, const Duration(seconds: 20));
 
-    // 0:20 is not "more than 20": the ring stays ember, the label hidden.
-    expect(mainReadout(text: '0:20'), findsOneWidget);
+    // 20s is not "more than 20": the ring stays ember, the label hidden.
+    expect(mainReadout(text: '20s'), findsOneWidget);
     expect(ring(tester).color, MabuTheme.cinnabar);
     final label = tester.widget<AnimatedOpacity>(
       find.ancestor(
@@ -306,12 +448,12 @@ void main() {
 
     expect(find.text('Save hold'), findsNothing);
     expect(find.byType(TimerScreen), findsOneWidget);
-    expect(mainReadout(text: '0:10'), findsOneWidget);
+    expect(mainReadout(text: '10s'), findsOneWidget);
     expect(await repo.allSessions(), isEmpty);
 
     // The hold stays frozen while the user decides; Done can reopen it.
     await advance(tester, const Duration(seconds: 5));
-    expect(mainReadout(text: '0:10'), findsOneWidget);
+    expect(mainReadout(text: '10s'), findsOneWidget);
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
     expect(find.text('Save hold'), findsOneWidget);
@@ -327,7 +469,7 @@ void main() {
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Hold 0:01. Save?'), findsOneWidget);
+    expect(find.text('Hold 1s. Save?'), findsOneWidget);
   });
 
   testWidgets('hold start and a new record cue the haptic channel', (
@@ -386,15 +528,15 @@ void main() {
 
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
-    expect(mainReadout(text: '0:15'), findsOneWidget);
+    expect(mainReadout(text: '15s'), findsOneWidget);
 
     // Still running: time keeps accruing after the dialog closed.
     await advance(tester, const Duration(seconds: 1));
-    expect(mainReadout(text: '0:16'), findsOneWidget);
+    expect(mainReadout(text: '16s'), findsOneWidget);
     expect(await repo.allSessions(), isEmpty);
   });
 
-  testWidgets('a failed save reports it and the same hold can be retried', (
+  testWidgets('a failed save stays in the dialog until the hold is saved', (
     tester,
   ) async {
     await startHold(tester);
@@ -411,11 +553,15 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text("Couldn't save this hold. Try again."), findsOneWidget);
-    // The timer is still on screen with the frozen hold, not popped.
-    expect(mainReadout(text: '0:30'), findsOneWidget);
+    expect(find.text('Save hold'), findsOneWidget);
+    // The timer still has the frozen hold underneath the dialog.
+    expect(mainReadout(text: '30s'), findsOneWidget);
 
-    // Repair the schema: Done reopens the dialog for the frozen 0:30 and
-    // Save stores that value once.
+    // The error is not a toast: it stays until the user retries or leaves.
+    await tester.pump(const Duration(seconds: 10));
+    expect(find.text("Couldn't save this hold. Try again."), findsOneWidget);
+
+    // Repair the schema: Save retries that same frozen 30s and stores it once.
     await db.execute('''
       CREATE TABLE sessions(
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -424,14 +570,36 @@ void main() {
         seconds INTEGER NOT NULL
       )
     ''');
-    await tester.tap(find.text('Done'));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('0:30'), findsWidgets);
-
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
 
+    expect(find.text('Save hold'), findsNothing);
     expect((await repo.allSessions()).single.seconds, 30);
+  });
+
+  testWidgets('a failed save fits the dialog at 2.0 text scale', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1.0;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    await startHold(tester);
+    await advance(tester, const Duration(seconds: 30));
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+
+    final db = await repo.db.database;
+    await db.execute('DROP TABLE sessions');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text("Couldn't save this hold. Try again."), findsOneWidget);
+    expect(find.text('Save'), findsOneWidget);
   });
 
   testWidgets('Remove animations collapses the decorative tweens', (
@@ -479,6 +647,25 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('countdown and hold phase changes are live announcements', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await pumpTimer(tester);
+
+    expect(find.bySemanticsLabel('5 seconds'), findsOneWidget);
+    await advance(tester, const Duration(seconds: 1));
+    expect(find.bySemanticsLabel('4 seconds'), findsOneWidget);
+
+    await advance(tester, const Duration(seconds: 4));
+    expect(find.bySemanticsLabel('4 seconds'), findsNothing);
+    expect(find.bySemanticsLabel('Hold started'), findsOneWidget);
+
+    await advance(tester, const Duration(seconds: 1));
+    expect(find.bySemanticsLabel('New record'), findsOneWidget);
+    semantics.dispose();
+  });
+
   testWidgets(
     'the stance cue is shown in the countdown and the shadow in the hold',
     (tester) async {
@@ -504,6 +691,142 @@ void main() {
     },
   );
 
+  testWidgets('free hold cues hold, halfway, ten seconds and record once', (
+    tester,
+  ) async {
+    final now = DateTime.now();
+    await repo.insert(
+      seconds: 44,
+      startedAt: DateTime(now.year, now.month, now.day, 7),
+    );
+    final audio = FakeAudioCuePlayer();
+    await pumpTimer(tester, audioCues: audio);
+
+    await advance(tester, const Duration(seconds: 5));
+    expect(audio.played, [AudioCue.hold]);
+
+    await advance(tester, const Duration(seconds: 22));
+    expect(audio.played, [AudioCue.hold, AudioCue.halfway]);
+
+    await advance(tester, const Duration(seconds: 12));
+    expect(audio.played, [
+      AudioCue.hold,
+      AudioCue.halfway,
+      AudioCue.tenSeconds,
+    ]);
+
+    await advance(tester, const Duration(seconds: 11));
+    expect(audio.played, [
+      AudioCue.hold,
+      AudioCue.halfway,
+      AudioCue.tenSeconds,
+      AudioCue.newRecord,
+    ]);
+
+    await advance(tester, const Duration(seconds: 10));
+    expect(audio.played, hasLength(4));
+  });
+
+  testWidgets('guided hold cues halfway, ten seconds and target, not record', (
+    tester,
+  ) async {
+    final audio = FakeAudioCuePlayer();
+    await pumpGuided(tester, stanceLevels[1], audioCues: audio);
+
+    await advance(tester, const Duration(seconds: 5));
+    expect(audio.played, [AudioCue.hold]);
+
+    await advance(tester, const Duration(seconds: 30));
+    expect(audio.played, [AudioCue.hold, AudioCue.halfway]);
+
+    await advance(tester, const Duration(seconds: 20));
+    expect(audio.played, [
+      AudioCue.hold,
+      AudioCue.halfway,
+      AudioCue.tenSeconds,
+    ]);
+
+    await advance(tester, const Duration(seconds: 10));
+    expect(audio.played, [
+      AudioCue.hold,
+      AudioCue.halfway,
+      AudioCue.tenSeconds,
+      AudioCue.targetReached,
+    ]);
+
+    await advance(tester, const Duration(seconds: 10));
+    expect(audio.played, hasLength(4));
+  });
+
+  testWidgets('first hold cues only hold and new record', (tester) async {
+    final audio = FakeAudioCuePlayer();
+    await pumpTimer(tester, audioCues: audio);
+
+    await advance(tester, const Duration(seconds: 5));
+    await advance(tester, const Duration(seconds: 1));
+    await advance(tester, const Duration(seconds: 10));
+
+    expect(audio.played, [AudioCue.hold, AudioCue.newRecord]);
+  });
+
+  testWidgets('coinciding halfway and ten seconds plays ten seconds only', (
+    tester,
+  ) async {
+    final now = DateTime.now();
+    await repo.insert(
+      seconds: 20,
+      startedAt: DateTime(now.year, now.month, now.day, 7),
+    );
+    final audio = FakeAudioCuePlayer();
+    await pumpTimer(tester, audioCues: audio);
+
+    await advance(tester, const Duration(seconds: 5));
+    await advance(tester, const Duration(seconds: 10));
+
+    expect(audio.played, [AudioCue.hold, AudioCue.tenSeconds]);
+  });
+
+  testWidgets('audio off silences cues but keeps haptics', (tester) async {
+    final calls = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'HapticFeedback.vibrate') {
+          calls.add(call.arguments as String);
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    final audio = FakeAudioCuePlayer();
+    await pumpTimer(tester, audioCues: audio, audioCuesEnabled: false);
+
+    await advance(tester, const Duration(seconds: 5));
+    await advance(tester, const Duration(seconds: 1));
+
+    expect(audio.played, isEmpty);
+    expect(calls, contains('HapticFeedbackType.selectionClick'));
+    expect(calls, contains('HapticFeedbackType.mediumImpact'));
+  });
+
+  testWidgets('a throwing audio player never interrupts the hold', (
+    tester,
+  ) async {
+    final audio = FakeAudioCuePlayer()..throwOnPlay = true;
+    await pumpTimer(tester, audioCues: audio);
+
+    await advance(tester, const Duration(seconds: 5));
+    await advance(tester, const Duration(seconds: 10));
+
+    expect(find.byType(TimerScreen), findsOneWidget);
+    expect(mainReadout(text: '10s'), findsOneWidget);
+  });
+
   testWidgets('wakelock failure never interrupts the hold', (tester) async {
     wakelock.failFirstEnable = true;
     await pumpTimer(tester);
@@ -512,10 +835,10 @@ void main() {
     expect(wakelock.enabledCalls, 2);
 
     await advance(tester, const Duration(seconds: 5));
-    expect(mainReadout(text: '0:00'), findsOneWidget);
+    expect(mainReadout(text: '0s'), findsOneWidget);
     expect(find.text('Give up'), findsOneWidget);
 
     await advance(tester, const Duration(seconds: 10));
-    expect(mainReadout(text: '0:10'), findsOneWidget);
+    expect(mainReadout(text: '10s'), findsOneWidget);
   });
 }

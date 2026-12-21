@@ -81,8 +81,8 @@ void main() {
     await repo.insert(seconds: 60, startedAt: at(20));
     await pumpHistory(tester);
 
-    expect(find.text('Today, 2:00 total'), findsOneWidget);
-    expect(find.text('1:00'), findsNWidgets(2));
+    expect(find.text('Today, 2m total'), findsOneWidget);
+    expect(find.text('1m'), findsNWidgets(2));
     expect(chartBars(), findsNWidgets(7));
   });
 
@@ -123,7 +123,7 @@ void main() {
     // The chart prints today's total too, so target the row itself.
     final row = find.descendant(
       of: find.byType(ListTile),
-      matching: find.text('1:00'),
+      matching: find.text('1m'),
     );
     await tester.longPress(row);
     await tester.pumpAndSettle();
@@ -143,7 +143,7 @@ void main() {
     await pumpHistory(tester);
     final row = find.descendant(
       of: find.byType(ListTile),
-      matching: find.text('1:00'),
+      matching: find.text('1m'),
     );
     expect(row, findsOneWidget);
 
@@ -194,9 +194,9 @@ void main() {
     await repo.insert(seconds: 45, startedAt: at(7));
     await tester.pumpAndSettle();
 
-    // The chart and the row both show 0:45; the list gained a hold.
+    // The chart and the row both show 45s; the list gained a hold.
     expect(
-      find.descendant(of: find.byType(ListTile), matching: find.text('0:45')),
+      find.descendant(of: find.byType(ListTile), matching: find.text('45s')),
       findsOneWidget,
     );
     expect(find.text('No holds yet.'), findsNothing);
@@ -227,7 +227,7 @@ void main() {
     expect(
       find.descendant(
         of: find.byKey(const Key('day-bars')),
-        matching: find.text('1:00'),
+        matching: find.text('1m'),
       ),
       findsOneWidget,
     );
@@ -235,7 +235,7 @@ void main() {
     expect(
       find.descendant(
         of: find.byKey(const Key('day-bars')),
-        matching: find.text('0:00'),
+        matching: find.text('0s'),
       ),
       findsNothing,
     );
@@ -279,9 +279,9 @@ void main() {
     );
     await pumpHistory(tester);
 
-    expect(find.text('Today, 1:00 total'), findsOneWidget);
-    expect(find.text('Yesterday, 0:45 total'), findsOneWidget);
-    expect(find.text('Sat 14 Nov, 0:30 total'), findsOneWidget);
+    expect(find.text('Today, 1m total'), findsOneWidget);
+    expect(find.text('Yesterday, 45s total'), findsOneWidget);
+    expect(find.text('Sat 14 Nov, 30s total'), findsOneWidget);
   });
 
   testWidgets('hold rows stay compact without shrinking the delete target', (
@@ -293,7 +293,7 @@ void main() {
 
     final rowText = find.descendant(
       of: find.byType(ListTile),
-      matching: find.text('1:00'),
+      matching: find.text('1m'),
     );
     final tile = find.ancestor(of: rowText, matching: find.byType(ListTile));
     expect(tester.getSize(tile).height, lessThanOrEqualTo(58));
@@ -306,7 +306,7 @@ void main() {
     // Europe/Paris springs forward on 2026-03-29: local midnights either side
     // are only 23 hours apart, which must still read as "Yesterday".
     final now = DateTime(2026, 3, 30, 9);
-    expect(formatDayHeading('2026-03-29', now, 60), 'Yesterday, 1:00 total');
-    expect(formatDayHeading('2026-03-28', now, 30), 'Sat 28 Mar, 0:30 total');
+    expect(formatDayHeading('2026-03-29', now, 60), 'Yesterday, 1m total');
+    expect(formatDayHeading('2026-03-28', now, 30), 'Sat 28 Mar, 30s total');
   });
 }

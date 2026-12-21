@@ -8,6 +8,7 @@ import 'data/app_database.dart';
 import 'data/session_repository.dart';
 import 'services/reminder_service.dart';
 import 'services/settings_controller.dart';
+import 'services/training_mode_controller.dart';
 import 'services/wakelock_service.dart';
 import 'ui/shell_screen.dart';
 import 'ui/splash_screen.dart';
@@ -35,10 +36,12 @@ Future<void> main() async {
     reminder: ReminderServiceImpl(),
     prefs: prefs,
   );
+  final trainingMode = TrainingModeController(prefs: prefs);
   runApp(
     MabuWorkoutApp(
       repo: repo,
       controller: controller,
+      trainingMode: trainingMode,
       clock: DateTime.now,
       wakelock: WakelockServiceImpl(),
     ),
@@ -50,12 +53,14 @@ class MabuWorkoutApp extends StatefulWidget {
     super.key,
     required this.repo,
     required this.controller,
+    this.trainingMode,
     this.clock,
     this.wakelock,
   });
 
   final SessionRepository repo;
   final SettingsController controller;
+  final TrainingModeController? trainingMode;
 
   /// Injected by tests; production passes the real wall clock.
   final DateTime Function()? clock;
@@ -67,11 +72,21 @@ class MabuWorkoutApp extends StatefulWidget {
 
 class _MabuWorkoutAppState extends State<MabuWorkoutApp> {
   final _messengerKey = GlobalKey<ScaffoldMessengerState>();
+  late final TrainingModeController _trainingMode;
+  late final bool _ownsTrainingMode;
 
   @override
   void initState() {
     super.initState();
+    _ownsTrainingMode = widget.trainingMode == null;
+    _trainingMode = widget.trainingMode ?? TrainingModeController();
     unawaited(_reconcileReminder());
+  }
+
+  @override
+  void dispose() {
+    if (_ownsTrainingMode) _trainingMode.dispose();
+    super.dispose();
   }
 
   /// The OS drops scheduled alarms on reboot or update, so re-arm an enabled
@@ -82,11 +97,22 @@ class _MabuWorkoutAppState extends State<MabuWorkoutApp> {
     if (ok || !mounted) return;
     await WidgetsBinding.instance.endOfFrame;
     if (!mounted) return;
-    _messengerKey.currentState?.showSnackBar(
-      const SnackBar(
-        content: Text(
-          "Couldn't re-arm your reminder. It will retry next launch.",
+    _messengerKey.currentState?.showMaterialBanner(
+      MaterialBanner(
+        leading: const Icon(Icons.error_outline, color: MabuTheme.danger),
+        content: Semantics(
+          liveRegion: true,
+          child: const Text(
+            "Couldn't re-arm your reminder. It will retry next launch.",
+          ),
         ),
+        actions: [
+          TextButton(
+            onPressed: () =>
+                _messengerKey.currentState?.hideCurrentMaterialBanner(),
+            child: const Text('Dismiss'),
+          ),
+        ],
       ),
     );
   }
@@ -125,6 +151,7 @@ class _MabuWorkoutAppState extends State<MabuWorkoutApp> {
         onReady: ShellScreen(
           repo: widget.repo,
           controller: widget.controller,
+          trainingMode: _trainingMode,
           clock: widget.clock,
           wakelock: widget.wakelock,
         ),

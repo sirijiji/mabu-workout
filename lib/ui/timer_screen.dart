@@ -4,10 +4,13 @@ import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../content/stance_guide.dart';
 import '../data/session_repository.dart';
 import '../data/stats.dart';
 import '../models/session.dart';
+import '../services/audio_cue_service.dart';
 import '../services/wakelock_service.dart';
+import 'error_notice.dart';
 import 'theme.dart';
 
 /// Full-screen free-hold timer.
@@ -15,7 +18,8 @@ import 'theme.dart';
 /// 5 s "get into your 馬步" countdown, then a drift-free count-up: elapsed is
 /// always `clock() - holdStart`, never accumulated from ticks. The ring fills
 /// against the personal best and turns green with "NEW RECORD" once the hold
-/// passes it. Done freezes the duration first and then asks "Hold m:ss. Save?".
+/// passes it. Done freezes the duration first and then asks "Hold 1m 23s.
+/// Save?". Every displayed duration carries its unit.
 class TimerScreen extends StatefulWidget {
   const TimerScreen({
     super.key,
@@ -23,6 +27,11 @@ class TimerScreen extends StatefulWidget {
     this.wakelock,
     this.clock,
     this.getReady = const Duration(seconds: 5),
+    this.guidedLevel,
+    this.setNumber = 1,
+    this.setCount,
+    this.audioCues,
+    this.audioCuesEnabled = true,
   });
 
   final SessionRepository repo;
@@ -34,6 +43,22 @@ class TimerScreen extends StatefulWidget {
   final DateTime Function()? clock;
 
   final Duration getReady;
+
+  /// When set, the ring fills toward this level's target and the stamp says
+  /// TARGET, while free mode keeps the personal-best ring and NEW RECORD.
+  final StanceLevel? guidedLevel;
+
+  /// One-based set number within a guided session.
+  final int setNumber;
+
+  /// Total sets in the session. Null uses the level's own session size.
+  final int? setCount;
+
+  /// Injectable cue player; null uses the bundled SoundPool channel.
+  final AudioCuePlayer? audioCues;
+
+  /// The persisted Settings choice read when this hold starts.
+  final bool audioCuesEnabled;
 
   @override
   State<TimerScreen> createState() => _TimerScreenState();
@@ -47,6 +72,7 @@ class _TimerScreenState extends State<TimerScreen> {
   static const _holdTick = Duration(seconds: 1);
 
   late final WakelockService _wakelock;
+  late final AudioCuePlayer _audioCues;
   late final DateTime Function() _now;
 
   /// When the countdown ends and the hold starts.
@@ -66,12 +92,16 @@ class _TimerScreenState extends State<TimerScreen> {
   final GlobalKey _screenKey = GlobalKey();
 
   bool _allowPop = false;
-  bool _saved = false;
+  Session? _savedSession;
   int _best = 0;
+
+  int get _setCount => widget.setCount ?? widget.guidedLevel?.sessionSets ?? 1;
 
   /// The record cue fires once per hold, the first time the count passes the
   /// best. Without the latch every tick past the best would buzz.
   bool _recordCueSent = false;
+  bool _halfwayCueSent = false;
+  bool _tenSecondsCueSent = false;
 
   Timer? _tickTimer;
 
@@ -83,6 +113,7 @@ class _TimerScreenState extends State<TimerScreen> {
   void initState() {
     super.initState();
     _wakelock = widget.wakelock ?? WakelockServiceImpl();
+    _audioCues = widget.audioCues ?? AudioCueServiceImpl();
     _now = widget.clock ?? DateTime.now;
     _holdStart = _now().add(widget.getReady);
     _enableWakelock();
@@ -130,12 +161,61 @@ class _TimerScreenState extends State<TimerScreen> {
     if (!wasRunning) {
       // A short tap confirms the stance has begun without interrupting it.
       unawaited(HapticFeedback.selectionClick());
+      _playCue(AudioCue.hold);
       _startHoldTicks();
     }
-    // A tie is not a record, so the count must strictly pass the best.
-    if (!_recordCueSent && _elapsed.inSeconds > _best) {
-      _recordCueSent = true;
-      unawaited(HapticFeedback.mediumImpact());
+    final seconds = _elapsed.inSeconds;
+    final guidedTarget = widget.guidedLevel?.targetSeconds;
+
+    // Thresholds are evaluated from the clock, never accumulated, and each
+    // latch closes once. If a jump crosses several thresholds, the most
+    // important cue wins so two voices never overlap.
+    final halfwayAt = guidedTarget != null
+        ? (guidedTarget + 1) ~/ 2
+        : (_best > 0 ? (_best + 1) ~/ 2 : null);
+    final tenAt = guidedTarget != null
+        ? (guidedTarget > 10 ? guidedTarget - 10 : null)
+        : (_best > 10 ? _best - 10 : null);
+    final halfwayDue =
+        !_halfwayCueSent && halfwayAt != null && seconds >= halfwayAt;
+    final tenDue = !_tenSecondsCueSent && tenAt != null && seconds >= tenAt;
+    if (halfwayDue) _halfwayCueSent = true;
+    if (tenDue) _tenSecondsCueSent = true;
+
+    AudioCue? cue;
+    if (!_recordCueSent) {
+      if (guidedTarget != null && seconds >= guidedTarget) {
+        _recordCueSent = true;
+        unawaited(HapticFeedback.mediumImpact());
+        cue = AudioCue.targetReached;
+      } else if (guidedTarget == null && seconds > _best) {
+        // A tie is not a record, so the count must strictly pass the best.
+        _recordCueSent = true;
+        unawaited(HapticFeedback.mediumImpact());
+        cue = AudioCue.newRecord;
+      }
+    }
+    if (cue == null) {
+      if (tenDue) {
+        cue = AudioCue.tenSeconds;
+      } else if (halfwayDue) {
+        cue = AudioCue.halfway;
+      }
+    }
+    if (cue != null) _playCue(cue);
+  }
+
+  void _playCue(AudioCue cue) {
+    if (!widget.audioCuesEnabled) return;
+    unawaited(_playCueSafely(cue));
+  }
+
+  /// A failed cue is best effort; it must never interrupt the hold.
+  Future<void> _playCueSafely(AudioCue cue) async {
+    try {
+      await _audioCues.play(cue);
+    } catch (_) {
+      // Audio is optional.
     }
   }
 
@@ -166,22 +246,16 @@ class _TimerScreenState extends State<TimerScreen> {
     }
   }
 
-  Future<void> _save(Duration held) async {
-    if (_saved) return;
-    _saved = true;
+  Future<bool> _save(Duration held) async {
     try {
       final saved = await widget.repo.insert(
         seconds: math.max(1, held.inSeconds),
         startedAt: _holdStart,
       );
-      if (mounted) _popScreen(saved);
+      if (mounted) _savedSession = saved;
+      return true;
     } catch (_) {
-      _saved = false;
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Couldn't save this hold. Try again.")),
-        );
-      }
+      return false;
     }
   }
 
@@ -213,25 +287,14 @@ class _TimerScreenState extends State<TimerScreen> {
       context: context,
       // An outside tap must never dismiss the only chance to save the hold.
       barrierDismissible: false,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Save hold'),
-        content: Text('Hold ${formatDuration(held.inSeconds)}. Save?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Discard'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Save'),
-          ),
-        ],
-      ),
+      builder: (ctx) => _SaveHoldDialog(held: held, onSave: () => _save(held)),
     );
     if (!mounted) return;
     _dialogOpen = false;
     if (choice == true) {
-      await _save(held);
+      final saved = _savedSession;
+      _savedSession = null;
+      _popScreen(saved);
     } else if (choice == false) {
       // Only the explicit Discard action leaves the timer.
       _popScreen();
@@ -286,6 +349,9 @@ class _TimerScreenState extends State<TimerScreen> {
               ? _RunningView(
                   elapsed: shown,
                   best: _best,
+                  guidedLevel: widget.guidedLevel,
+                  setNumber: widget.setNumber,
+                  setCount: _setCount,
                   reduceMotion: reduceMotion,
                   onDone: _confirmDone,
                   onGiveUp: _confirmGiveUp,
@@ -293,6 +359,9 @@ class _TimerScreenState extends State<TimerScreen> {
               : _CountdownView(
                   remaining: _countdownValue(),
                   total: widget.getReady,
+                  guidedLevel: widget.guidedLevel,
+                  setNumber: widget.setNumber,
+                  setCount: _setCount,
                   reduceMotion: reduceMotion,
                   onCancel: _popScreen,
                 ),
@@ -302,16 +371,104 @@ class _TimerScreenState extends State<TimerScreen> {
   }
 }
 
+/// Save dialog that keeps a failed save in place, with the frozen duration,
+/// until the user retries, discards, or backs out.
+class _SaveHoldDialog extends StatefulWidget {
+  const _SaveHoldDialog({required this.held, required this.onSave});
+
+  final Duration held;
+  final Future<bool> Function() onSave;
+
+  @override
+  State<_SaveHoldDialog> createState() => _SaveHoldDialogState();
+}
+
+class _SaveHoldDialogState extends State<_SaveHoldDialog> {
+  static const _saveError = "Couldn't save this hold. Try again.";
+
+  bool _saving = false;
+  String? _error;
+
+  Future<void> _save() async {
+    if (_saving) return;
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    final ok = await widget.onSave();
+    if (!mounted) return;
+    if (ok) {
+      Navigator.of(context).pop(true);
+      return;
+    }
+    setState(() {
+      _saving = false;
+      _error = _saveError;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: !_saving,
+      child: AlertDialog(
+        scrollable: true,
+        title: const Text('Save hold'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Hold ${formatDuration(widget.held.inSeconds)}. Save?'),
+            if (_error != null) ...[
+              const SizedBox(height: 16),
+              ErrorNotice(message: _error!),
+            ],
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: _saving ? null : () => Navigator.of(context).pop(false),
+            child: const Text('Discard'),
+          ),
+          FilledButton(
+            onPressed: _saving ? null : _save,
+            child: _saving
+                ? const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                      SizedBox(width: 8),
+                      Text('Saving'),
+                    ],
+                  )
+                : const Text('Save'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _CountdownView extends StatelessWidget {
   const _CountdownView({
     required this.remaining,
     required this.total,
+    required this.guidedLevel,
+    required this.setNumber,
+    required this.setCount,
     required this.reduceMotion,
     required this.onCancel,
   });
 
   final int remaining;
   final Duration total;
+  final StanceLevel? guidedLevel;
+  final int setNumber;
+  final int setCount;
   final bool reduceMotion;
   final VoidCallback onCancel;
 
@@ -321,11 +478,12 @@ class _CountdownView extends StatelessWidget {
       builder: (context, constraints) {
         const padding = 24.0;
         const cueSize = 72.0;
+        final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.0;
         // On a short window the countdown keeps its ring and Cancel only; the
         // pose cue yields rather than pushing them into a scroll.
         final showCue = constraints.maxHeight >= 520;
         final ringSize = math.min(
-          220.0,
+          largeText ? 320.0 : 220.0,
           math.max(0.0, constraints.maxWidth - padding * 2),
         );
         return SingleChildScrollView(
@@ -391,15 +549,24 @@ class _CountdownView extends StatelessWidget {
                           ),
                           Center(
                             child: Padding(
-                              padding: EdgeInsets.all(ringSize * 0.18),
+                              padding: EdgeInsets.all(
+                                ringSize * (largeText ? 0.10 : 0.18),
+                              ),
                               child: FittedBox(
                                 fit: BoxFit.scaleDown,
-                                child: Text(
-                                  '$remaining',
-                                  // Same key as the hold readout: "the big
-                                  // number" is one widget across both phases.
-                                  key: const Key('main-readout'),
-                                  style: MabuTheme.displayStyle,
+                                child: Semantics(
+                                  liveRegion: true,
+                                  label:
+                                      '$remaining ${remaining == 1 ? 'second' : 'seconds'}',
+                                  child: ExcludeSemantics(
+                                    child: Text(
+                                      formatDuration(remaining),
+                                      // Same key as the hold readout: "the big
+                                      // number" is one widget across both phases.
+                                      key: const Key('main-readout'),
+                                      style: MabuTheme.displayStyle,
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
@@ -408,6 +575,30 @@ class _CountdownView extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 40),
+                    if (guidedLevel != null) ...[
+                      if (setCount > 1) ...[
+                        Text(
+                          'Set $setNumber of $setCount',
+                          key: const Key('guided-set'),
+                          textAlign: TextAlign.center,
+                          style: MabuTheme.bodyLargeStyle.copyWith(
+                            color: MabuTheme.text,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                      ],
+                      Text(
+                        'Level ${guidedLevel!.number} · target '
+                        '${formatDuration(guidedLevel!.targetSeconds)}',
+                        key: const Key('guided-target'),
+                        textAlign: TextAlign.center,
+                        style: MabuTheme.bodyMediumStyle.copyWith(
+                          color: MabuTheme.muted,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                    ],
                     TextButton(
                       onPressed: onCancel,
                       child: const Text('Cancel'),
@@ -427,6 +618,9 @@ class _RunningView extends StatelessWidget {
   const _RunningView({
     required this.elapsed,
     required this.best,
+    required this.guidedLevel,
+    required this.setNumber,
+    required this.setCount,
     required this.reduceMotion,
     required this.onDone,
     required this.onGiveUp,
@@ -434,31 +628,60 @@ class _RunningView extends StatelessWidget {
 
   final Duration elapsed;
   final int best;
+  final StanceLevel? guidedLevel;
+  final int setNumber;
+  final int setCount;
   final bool reduceMotion;
   final VoidCallback onDone;
   final VoidCallback onGiveUp;
 
   int get _seconds => elapsed.inSeconds;
 
-  /// Past the personal best strictly — a tie is not a record.
+  /// Past the personal best strictly - a tie is not a record.
   bool get _isRecord => _seconds > best;
+
+  bool get _targetReached =>
+      guidedLevel != null && _seconds >= guidedLevel!.targetSeconds;
+
+  /// In guided mode celadon is earned by reaching the level target; in free
+  /// mode it stays earned by passing the personal best.
+  bool get _earned => guidedLevel != null ? _targetReached : _isRecord;
 
   /// No best yet → the hold itself is the measure: the ring fills every
   /// [firstRecordTarget] seconds until a record exists.
   static const firstRecordTarget = 60;
 
   double get _progress {
+    final target = guidedLevel?.targetSeconds;
+    if (target != null) {
+      return (elapsed.inMilliseconds / (target * 1000)).clamp(0, 1);
+    }
     if (best > 0) return (elapsed.inMilliseconds / (best * 1000)).clamp(0, 1);
     return (elapsed.inMilliseconds / (firstRecordTarget * 1000)).clamp(0, 1);
   }
 
   @override
   Widget build(BuildContext context) {
-    final accent = _isRecord ? MabuTheme.celadon : MabuTheme.cinnabar;
+    final accent = _earned ? MabuTheme.celadon : MabuTheme.cinnabar;
+    final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.0;
+    final maxRing = largeText ? 340.0 : 280.0;
     return LayoutBuilder(
       builder: (context, constraints) {
         return Column(
           children: [
+            if (guidedLevel != null && setCount > 1)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
+                child: Text(
+                  'Set $setNumber of $setCount',
+                  key: const Key('guided-set'),
+                  textAlign: TextAlign.center,
+                  style: MabuTheme.bodyLargeStyle.copyWith(
+                    color: MabuTheme.text,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
             // The ring yields to the actions: in landscape or at a large font
             // scale it shrinks instead of pushing Done off screen. While the
             // hold runs, the stance shadow joins the ring: stacked above it
@@ -481,16 +704,16 @@ class _RunningView extends StatelessWidget {
                   final double ringSize;
                   if (stacked) {
                     ringSize = math.min(
-                      280.0,
+                      maxRing,
                       math.min(width, height - stanceSize - stackedGap),
                     );
                   } else if (sideBySide) {
                     ringSize = math.min(
-                      280.0,
+                      maxRing,
                       math.min(height, width - stanceSize - sideGap),
                     );
                   } else {
-                    ringSize = math.min(280.0, math.min(width, height));
+                    ringSize = math.min(maxRing, math.min(width, height));
                   }
                   final ring = SizedBox(
                     width: ringSize,
@@ -501,7 +724,8 @@ class _RunningView extends StatelessWidget {
                       accent: accent,
                       elapsed: elapsed,
                       best: best,
-                      isRecord: _isRecord,
+                      isRecord: _earned,
+                      guidedLevel: guidedLevel,
                       reduceMotion: reduceMotion,
                     ),
                   );
@@ -617,6 +841,7 @@ class _HoldingRing extends StatelessWidget {
     required this.elapsed,
     required this.best,
     required this.isRecord,
+    required this.guidedLevel,
     required this.reduceMotion,
   });
 
@@ -625,12 +850,17 @@ class _HoldingRing extends StatelessWidget {
   final Color accent;
   final Duration elapsed;
   final int best;
+
+  /// True when the hold has earned celadon: a new record in free mode, or the
+  /// level target in guided mode.
   final bool isRecord;
+  final StanceLevel? guidedLevel;
   final bool reduceMotion;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.0;
     return TweenAnimationBuilder<double>(
       tween: Tween<double>(end: progress),
       duration: reduceMotion
@@ -641,9 +871,21 @@ class _HoldingRing extends StatelessWidget {
         fit: StackFit.expand,
         alignment: Alignment.center,
         children: [
+          // Static while the hold runs, so it announces the start once and
+          // speaks again only when the earned state changes.
+          Semantics(
+            liveRegion: true,
+            container: true,
+            label: guidedLevel != null
+                ? (isRecord ? 'Target reached' : 'Hold started')
+                : (isRecord ? 'New record' : 'Hold started'),
+            child: const SizedBox(width: 1, height: 1),
+          ),
           // The ring is a labelled value, not an anonymous progress bar.
           Semantics(
-            label: best > 0
+            label: guidedLevel != null
+                ? 'Level ${guidedLevel!.number} target progress'
+                : best > 0
                 ? 'Hold progress against your best'
                 : 'First hold progress',
             value: '${(value * 100).round()}%',
@@ -661,16 +903,20 @@ class _HoldingRing extends StatelessWidget {
           ),
           Center(
             child: Padding(
-              padding: EdgeInsets.all(size * 0.18),
+              padding: EdgeInsets.all(size * (largeText ? 0.08 : 0.18)),
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      formatDuration(elapsed.inSeconds),
-                      key: const Key('main-readout'),
-                      style: MabuTheme.displayMediumStyle,
+                    Semantics(
+                      label: formatSpokenDuration(elapsed.inSeconds),
+                      excludeSemantics: true,
+                      child: Text(
+                        formatDuration(elapsed.inSeconds),
+                        key: const Key('main-readout'),
+                        style: MabuTheme.displayMediumStyle,
+                      ),
                     ),
                     const SizedBox(height: 12),
                     AnimatedOpacity(
@@ -689,7 +935,7 @@ class _HoldingRing extends StatelessWidget {
                           borderRadius: BorderRadius.circular(2),
                         ),
                         child: Text(
-                          'NEW RECORD',
+                          guidedLevel != null ? 'TARGET' : 'NEW RECORD',
                           style: theme.textTheme.labelSmall?.copyWith(
                             color: MabuTheme.celadon,
                             letterSpacing: 2.4,
@@ -699,12 +945,24 @@ class _HoldingRing extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    Text(
-                      best > 0 ? 'Best ${formatDuration(best)}' : 'First hold',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: MabuTheme.muted,
+                    if (guidedLevel != null)
+                      Text(
+                        'Level ${guidedLevel!.number} · target '
+                        '${formatDuration(guidedLevel!.targetSeconds)}',
+                        key: const Key('guided-target'),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: MabuTheme.muted,
+                        ),
+                      )
+                    else
+                      Text(
+                        best > 0
+                            ? 'Best ${formatDuration(best)}'
+                            : 'First hold',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: MabuTheme.muted,
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ),

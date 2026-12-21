@@ -3,8 +3,8 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mabu_workout/data/app_database.dart';
 import 'package:mabu_workout/data/session_repository.dart';
-import 'package:mabu_workout/ui/splash_screen.dart';
 import 'package:mabu_workout/ui/theme.dart';
+import 'package:mabu_workout/ui/timer_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:yaml/yaml.dart';
@@ -64,12 +64,38 @@ void main() {
           (bytes[at + 1] << 16) |
           (bytes[at + 2] << 8) |
           bytes[at + 3];
-      expect(u32(16), 384);
-      expect(u32(20), 384);
+      expect(u32(16), 512);
+      expect(u32(20), 512);
       expect(bytes[25], 6, reason: 'RGBA with a transparent background');
       expect(file.lengthSync(), lessThan(100 * 1024));
     },
   );
+
+  test('guide schemas are bundled PNGs with expected sizes', () {
+    ({int width, int height}) pngSize(String path) {
+      final bytes = File(path).readAsBytesSync();
+      expect(bytes.sublist(0, 8), [137, 80, 78, 71, 13, 10, 26, 10]);
+      int u32(int at) =>
+          (bytes[at] << 24) |
+          (bytes[at + 1] << 16) |
+          (bytes[at + 2] << 8) |
+          bytes[at + 3];
+      return (width: u32(16), height: u32(20));
+    }
+
+    expect(pngSize('assets/images/guide-alignment.png'), (
+      width: 1024,
+      height: 768,
+    ));
+    expect(pngSize('assets/images/guide-knee-check.png'), (
+      width: 1024,
+      height: 512,
+    ));
+    expect(pngSize('assets/images/guide-levels.png'), (
+      width: 1024,
+      height: 640,
+    ));
+  });
 
   test('launcher, themed and notification icons carry the stance layers', () {
     ({int width, int height, int colorType}) pngInfo(String path) {
@@ -139,27 +165,55 @@ void main() {
     expect(adaptive, contains('<monochrome>'));
   });
 
-  testWidgets('the 馬步 mark asks for a font that has those glyphs', (
+  test('audio cues are tiny OGG Opus files in Android res/raw', () {
+    const names = [
+      'hold',
+      'halfway',
+      'ten_seconds',
+      'target_reached',
+      'new_record',
+      'rest_over',
+    ];
+    var total = 0;
+    for (final name in names) {
+      final file = File('android/app/src/main/res/raw/$name.ogg');
+      expect(file.existsSync(), isTrue, reason: name);
+      final bytes = file.readAsBytesSync();
+      expect(bytes.sublist(0, 4), [0x4F, 0x67, 0x67, 0x53]); // OggS
+      expect(bytes.length, greaterThan(0));
+      total += bytes.length;
+    }
+    expect(total, lessThan(8 * 1024));
+  });
+
+  test('R8 keeps the runtime-resolved notification icon', () {
+    final keep = File('android/app/src/main/res/raw/keep.xml');
+    expect(keep.existsSync(), isTrue);
+    expect(keep.readAsStringSync(), contains('@drawable/ic_stat_mabu'));
+  });
+
+  testWidgets('the timer prompt asks for a font that has those glyphs', (
     tester,
   ) async {
     final repo = SessionRepository(AppDatabase());
     await tester.pumpWidget(
       MaterialApp(
         theme: MabuTheme.dark,
-        home: SplashScreen(repo: repo, onReady: const SizedBox()),
+        home: TimerScreen(repo: repo, wakelock: FakeWakelock()),
       ),
     );
     await tester.pump();
 
-    final mark = tester.widget<Text>(find.text(_mabu));
-    final style = DefaultTextStyle.of(tester.element(find.text(_mabu))).style
+    final prompt = find.text('Get into your $_mabu');
+    final mark = tester.widget<Text>(prompt);
+    final style = DefaultTextStyle.of(tester.element(prompt)).style
         .merge(mark.style);
     // A family chain that ends in MabuCJK keeps the numerals condensed and
-    // still draws the hanzi.
+    // still draws the hanzi in the prompt.
     expect(style.fontFamilyFallback, contains('MabuCJK'));
 
-    await tester.pump(const Duration(seconds: 3));
-    await tester.pumpAndSettle();
+    // Dispose the timer screen so its periodic timer is cancelled.
+    await tester.pumpWidget(const SizedBox());
   });
 }
 

@@ -22,11 +22,14 @@
   photorealistic.
 - **Post-processing:** the cream figure is cut out by luminance into an alpha
   mask, recoloured to the app's paper tone `#F2EADA`, cropped to a square with
-  10% margin, and downscaled to a 384 x 384 RGBA PNG (about 27 kB).
+  the same framing as the launcher icon, and exported as a 512 x 512 RGBA PNG
+  (about 20 kB). The 512 px export takes its alpha from the 1024 px mono master
+  so the splash seal no longer upscales on high-density phones.
 
-In the app the PNG is tinted with the muted colour. It appears as a dimmed
-72 px countdown cue, then as a full 96 px shadow stacked above or set beside
-the running hold ring.
+In the app the PNG appears as a dimmed 72 px countdown cue, then as a full 96 px
+muted shadow stacked above or set beside the running hold ring. It also fills
+the cinnabar seal frame on Train, Splash and empty History, replacing the former
+馬步 hanzi mark.
 
 The same generated silhouette replaces the Chinese character in every Android
 system icon: `assets/icon/mabu.png` and `mabu_fg.png` place a paper cutout

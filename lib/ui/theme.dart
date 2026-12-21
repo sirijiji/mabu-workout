@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 /// one cinnabar seal, and celadon glaze for what is earned.
 ///
 /// Display and numerals are Source Serif 4 (it carries tabular figures, so the
-/// live clock cannot shift). Interface text is Noto Sans. The 馬步 mark keeps
+/// live clock cannot shift). Interface text is Noto Sans. The 馬步 text keeps
 /// its bundled Noto Serif SC subset.
 class MabuTheme {
   MabuTheme._();
@@ -42,9 +42,10 @@ class MabuTheme {
   static const contentMaxWidth = 840.0;
   static const columnMaxWidth = 560.0;
 
-  /// Fallback for 馬步: no Latin face has CJK coverage, and Android silently
-  /// substitutes a system font at a different weight. Bundling the two-glyph
-  /// subset (see pubspec) keeps the seal on-brand and offline.
+  /// Fallback for 馬步 text (timer prompt, reminder nudge, notification): no
+  /// Latin face has CJK coverage, and Android silently substitutes a system
+  /// font at a different weight. Bundling the two-glyph subset (see pubspec)
+  /// keeps those strings on-brand and offline.
   static const cjkFamily = 'MabuCJK';
   static const cjkFallback = <String>[cjkFamily];
 
@@ -91,14 +92,14 @@ class MabuTheme {
   static const bodyLargeStyle = TextStyle(
     fontFamily: sans,
     fontSize: 16,
-    height: 1.45,
+    height: 1.5,
     color: text,
   );
 
   static const bodyMediumStyle = TextStyle(
     fontFamily: sans,
     fontSize: 14,
-    height: 1.4,
+    height: 1.5,
     color: muted,
   );
 
@@ -126,7 +127,7 @@ class MabuTheme {
     color: text,
   );
 
-  /// Day-group heading in History (`Today, 0:49 total`).
+  /// Day-group heading in History (`Today, 49s total`).
   static const dayHeadingStyle = TextStyle(
     fontFamily: serif,
     fontSize: 16,
@@ -151,17 +152,6 @@ class MabuTheme {
     fontWeight: FontWeight.w600,
     color: text,
     fontFeatures: [FontFeature.tabularFigures()],
-  );
-
-  /// Style for the 馬步 seal: the bundled CJK subset inside the serif family
-  /// chain. The mark is decorative and does not follow the text scale.
-  static const markStyle = TextStyle(
-    fontFamily: serif,
-    fontFamilyFallback: cjkFallback,
-    fontSize: 64,
-    fontWeight: FontWeight.w700,
-    height: 1.05,
-    color: cinnabar,
   );
 
   static ThemeData get dark {
@@ -202,7 +192,7 @@ class MabuTheme {
       bodySmall: const TextStyle(
         fontFamily: sans,
         fontSize: 12,
-        height: 1.4,
+        height: 1.5,
         color: muted,
       ),
       labelLarge: const TextStyle(
@@ -470,6 +460,16 @@ class MabuTheme {
           side: const BorderSide(color: border),
         ),
         contentTextStyle: bodyMediumStyle.copyWith(color: text),
+      ),
+      bannerTheme: MaterialBannerThemeData(
+        backgroundColor: surface,
+        surfaceTintColor: Colors.transparent,
+        shadowColor: Colors.transparent,
+        dividerColor: border,
+        elevation: 0,
+        contentTextStyle: bodyMediumStyle.copyWith(color: text),
+        padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+        leadingPadding: const EdgeInsets.only(right: 12),
       ),
     );
   }

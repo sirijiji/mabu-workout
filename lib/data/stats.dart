@@ -1,10 +1,25 @@
 // Pure stats helpers shared by the repository and the UI.
 
-/// Formats a duration as `m:ss` (`272 → '4:32'`, `0 → '0:00'`).
+/// Formats a duration with explicit units: `40s`, `1m 15s`, `15m`, `0s`.
+/// Every displayed duration names minutes or seconds so no bare clock number
+/// can be mistaken for the other unit.
 String formatDuration(int seconds) {
   final m = seconds ~/ 60;
   final s = seconds % 60;
-  return '$m:${s.toString().padLeft(2, '0')}';
+  if (m == 0) return '${s}s';
+  if (s == 0) return '${m}m';
+  return '${m}m ${s}s';
+}
+
+/// Spells out a duration for screen readers: `1 minute 15 seconds`.
+String formatSpokenDuration(int seconds) {
+  final minutes = seconds ~/ 60;
+  final rest = seconds % 60;
+  final parts = <String>[
+    if (minutes > 0) '$minutes ${minutes == 1 ? 'minute' : 'minutes'}',
+    if (rest > 0) '$rest ${rest == 1 ? 'second' : 'seconds'}',
+  ];
+  return parts.isEmpty ? '0 seconds' : parts.join(' ');
 }
 
 /// The last [n] local dates ending at [today] (inclusive), oldest → newest,

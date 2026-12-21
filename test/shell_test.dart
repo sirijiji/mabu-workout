@@ -1,8 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mabu_workout/content/stance_guide.dart';
 import 'package:mabu_workout/data/app_database.dart';
 import 'package:mabu_workout/data/session_repository.dart';
+import 'package:mabu_workout/services/training_mode_controller.dart';
 import 'package:mabu_workout/ui/shell_screen.dart';
 import 'package:mabu_workout/ui/splash_screen.dart';
+import 'package:mabu_workout/ui/theme.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -71,6 +74,7 @@ void main() {
         home: ShellScreen(repo: repo, controller: built.controller),
       ),
     );
+    await tester.pumpAndSettle();
     expect(find.text('0 days'), findsOneWidget);
 
     // A hold recorded while the shell is mounted (e.g. from the timer route).
@@ -78,12 +82,12 @@ void main() {
     await tester.pumpAndSettle();
 
     // Train reflects it without a restart...
-    expect(find.text('1:00'), findsWidgets);
+    expect(find.text('1m'), findsWidgets);
     // ...and History shows the row.
     await tester.tap(find.byIcon(Icons.history));
     await tester.pumpAndSettle();
     expect(
-      find.descendant(of: find.byType(ListTile), matching: find.text('1:00')),
+      find.descendant(of: find.byType(ListTile), matching: find.text('1m')),
       findsOneWidget,
     );
     expect(find.text('No holds yet.'), findsNothing);
@@ -131,6 +135,123 @@ void main() {
 
     expect(find.byIcon(Icons.accessibility_new), findsNothing);
     expect(find.byKey(const Key('stance-nav-icon')), findsOneWidget);
+  });
+
+  testWidgets('Guide tab opens the stance guide', (tester) async {
+    usePhoneSize(tester);
+    final repo = SessionRepository(AppDatabase());
+    final built = await makeTestController();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: MabuTheme.dark,
+        home: ShellScreen(repo: repo, controller: built.controller),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.menu_book_outlined));
+    await tester.pumpAndSettle();
+
+    expect(find.text(stanceIntro), findsOneWidget);
+    expect(find.text('START HOLD'), findsNothing);
+  });
+
+  testWidgets('a level chosen in Guide appears on Train', (tester) async {
+    usePhoneSize(tester);
+    final repo = SessionRepository(AppDatabase());
+    final built = await makeTestController();
+    final mode = TrainingModeController();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: MabuTheme.dark,
+        home: ShellScreen(
+          repo: repo,
+          controller: built.controller,
+          trainingMode: mode,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.menu_book_outlined));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Levels'));
+    await tester.pumpAndSettle();
+
+    final follow = find.descendant(
+      of: find.byKey(const Key('guide-level-1')),
+      matching: find.text('Follow this level'),
+    );
+    await tester.ensureVisible(follow);
+    await tester.pumpAndSettle();
+    await tester.tap(follow);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.history));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.menu_book_outlined));
+    await tester.pumpAndSettle();
+    // Switch back to Train through the first destination.
+    await tester.tap(find.text('Train').last);
+    await tester.pumpAndSettle();
+
+    expect(mode.guidedLevel, 1);
+    expect(find.text('Level 1 · Learn the shape'), findsOneWidget);
+  });
+
+  testWidgets('Guide keeps an open FAQ when switching tabs', (tester) async {
+    usePhoneSize(tester);
+    final repo = SessionRepository(AppDatabase());
+    final built = await makeTestController();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: MabuTheme.dark,
+        home: ShellScreen(repo: repo, controller: built.controller),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.menu_book_outlined));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text(stanceFaq.first.question));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(stanceFaq.first.question));
+    await tester.pumpAndSettle();
+    expect(find.text(stanceFaq.first.answer), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.history));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.menu_book_outlined));
+    await tester.pumpAndSettle();
+
+    expect(find.text(stanceFaq.first.answer), findsOneWidget);
+  });
+
+  testWidgets('rail includes Guide without overflow in 2.0 landscape', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(640, 360);
+    tester.view.devicePixelRatio = 1.0;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final repo = SessionRepository(AppDatabase());
+    final built = await makeTestController();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: MabuTheme.dark,
+        home: ShellScreen(repo: repo, controller: built.controller),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(NavigationRail), findsOneWidget);
+    expect(find.byIcon(Icons.menu_book_outlined), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.byIcon(Icons.menu_book_outlined));
+    await tester.pumpAndSettle();
+    expect(find.text(stanceIntro), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('expanded windows get a navigation rail, not a bottom bar', (

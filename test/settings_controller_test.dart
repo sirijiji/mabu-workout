@@ -16,9 +16,9 @@ void main() {
 
   test('enable with permission schedules and persists', () async {
     final c = SettingsController(reminder: reminder, prefs: prefs);
-    final ok = await c.setEnabled(true);
+    final result = await c.setEnabled(true);
 
-    expect(ok, isTrue);
+    expect(result, ReminderToggleResult.on);
     expect(c.reminderEnabled, isTrue);
     expect(reminder.scheduled, [(hour: 18, minute: 0)]);
     expect(prefs.getBool('reminder_enabled'), isTrue);
@@ -27,9 +27,9 @@ void main() {
   test('enable denied reverts and does not schedule', () async {
     reminder.grant = false;
     final c = SettingsController(reminder: reminder, prefs: prefs);
-    final ok = await c.setEnabled(true);
+    final result = await c.setEnabled(true);
 
-    expect(ok, isFalse);
+    expect(result, ReminderToggleResult.permissionDenied);
     expect(c.reminderEnabled, isFalse);
     expect(reminder.scheduled, isEmpty);
     expect(prefs.getBool('reminder_enabled'), isFalse);
@@ -62,9 +62,9 @@ void main() {
     reminder.throwOnSchedule = true;
     final c = SettingsController(reminder: reminder, prefs: prefs);
 
-    final ok = await c.setEnabled(true);
+    final result = await c.setEnabled(true);
 
-    expect(ok, isFalse);
+    expect(result, ReminderToggleResult.scheduleFailed);
     expect(c.reminderEnabled, isFalse);
     expect(prefs.getBool('reminder_enabled'), isFalse);
   });
@@ -73,9 +73,9 @@ void main() {
     reminder.throwOnPermission = true;
     final c = SettingsController(reminder: reminder, prefs: prefs);
 
-    final ok = await c.setEnabled(true);
+    final result = await c.setEnabled(true);
 
-    expect(ok, isFalse);
+    expect(result, ReminderToggleResult.permissionDenied);
     expect(c.reminderEnabled, isFalse);
     expect(reminder.scheduled, isEmpty);
   });
@@ -142,14 +142,40 @@ void main() {
     },
   );
 
+  test('audio cues default on and persist a change', () async {
+    final c = SettingsController(reminder: reminder, prefs: prefs);
+    var notified = 0;
+    c.addListener(() => notified++);
+
+    expect(c.audioCuesEnabled, isTrue);
+
+    await c.setAudioCuesEnabled(false);
+    expect(c.audioCuesEnabled, isFalse);
+    expect(prefs.getBool('audio_cues_enabled'), isFalse);
+    expect(notified, 1);
+
+    await c.setAudioCuesEnabled(true);
+    expect(c.audioCuesEnabled, isTrue);
+    expect(prefs.getBool('audio_cues_enabled'), isTrue);
+    expect(notified, 2);
+  });
+
+  test('stored audio cues preference is read at startup', () async {
+    SharedPreferences.setMockInitialValues({'audio_cues_enabled': false});
+    prefs = await SharedPreferences.getInstance();
+    final c = SettingsController(reminder: reminder, prefs: prefs);
+
+    expect(c.audioCuesEnabled, isFalse);
+  });
+
   test('a failed cancel still turns the reminder off', () async {
     final c = SettingsController(reminder: reminder, prefs: prefs);
     await c.setEnabled(true);
     reminder.throwOnCancel = true;
 
-    final ok = await c.setEnabled(false);
+    final result = await c.setEnabled(false);
 
-    expect(ok, isTrue);
+    expect(result, ReminderToggleResult.off);
     expect(c.reminderEnabled, isFalse);
     expect(prefs.getBool('reminder_enabled'), isFalse);
   });

@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mabu_workout/services/audio_cue_service.dart';
 import 'package:mabu_workout/services/reminder_service.dart';
 import 'package:mabu_workout/services/settings_controller.dart';
 import 'package:mabu_workout/services/wakelock_service.dart';
@@ -12,6 +14,9 @@ class FakeReminderService implements ReminderService {
   bool throwOnSchedule = false;
   bool throwOnPermission = false;
   bool throwOnCancel = false;
+  Completer<void>? permissionGate;
+  Completer<void>? scheduleGate;
+  Completer<void>? cancelGate;
   final List<({int hour, int minute})> scheduled = [];
   int cancelCalls = 0;
   int permissionRequests = 0;
@@ -19,12 +24,14 @@ class FakeReminderService implements ReminderService {
   @override
   Future<bool> requestPermission() async {
     permissionRequests++;
+    if (permissionGate != null) await permissionGate!.future;
     if (throwOnPermission) throw Exception('permission channel broken');
     return grant;
   }
 
   @override
   Future<void> scheduleDaily(int hour, int minute) async {
+    if (scheduleGate != null) await scheduleGate!.future;
     if (throwOnSchedule) throw Exception('plugin unavailable');
     scheduled.add((hour: hour, minute: minute));
   }
@@ -32,6 +39,7 @@ class FakeReminderService implements ReminderService {
   @override
   Future<void> cancel() async {
     cancelCalls++;
+    if (cancelGate != null) await cancelGate!.future;
     if (throwOnCancel) throw Exception('plugin unavailable');
   }
 }
@@ -53,6 +61,18 @@ class FakeWakelock implements WakelockService {
 
   @override
   Future<void> disable() async => disabledCalls++;
+}
+
+/// Recording audio cue fake; [throwOnPlay] proves timing survives failures.
+class FakeAudioCuePlayer implements AudioCuePlayer {
+  final List<AudioCue> played = [];
+  bool throwOnPlay = false;
+
+  @override
+  Future<void> play(AudioCue cue) async {
+    played.add(cue);
+    if (throwOnPlay) throw Exception('audio unavailable');
+  }
 }
 
 /// Compact-window test surface (360x640). The default 800x600 test surface is

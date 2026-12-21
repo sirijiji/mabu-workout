@@ -2,9 +2,25 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mabu_workout/data/stats.dart';
 
 void main() {
-  test('formatDuration', () {
-    expect(formatDuration(272), '4:32');
-    expect(formatDuration(0), '0:00');
+  test('formatDuration always names its unit', () {
+    expect(formatDuration(0), '0s');
+    expect(formatDuration(1), '1s');
+    expect(formatDuration(40), '40s');
+    expect(formatDuration(60), '1m');
+    expect(formatDuration(61), '1m 1s');
+    expect(formatDuration(75), '1m 15s');
+    expect(formatDuration(272), '4m 32s');
+    expect(formatDuration(900), '15m');
+  });
+
+  test('formatSpokenDuration spells out minutes and seconds', () {
+    expect(formatSpokenDuration(0), '0 seconds');
+    expect(formatSpokenDuration(1), '1 second');
+    expect(formatSpokenDuration(40), '40 seconds');
+    expect(formatSpokenDuration(60), '1 minute');
+    expect(formatSpokenDuration(61), '1 minute 1 second');
+    expect(formatSpokenDuration(75), '1 minute 15 seconds');
+    expect(formatSpokenDuration(900), '15 minutes');
   });
 
   test('lastNDates', () {

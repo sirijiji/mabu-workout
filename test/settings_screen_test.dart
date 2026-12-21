@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mabu_workout/services/settings_controller.dart';
@@ -15,6 +17,16 @@ void _useWindow(WidgetTester tester, Size size, {double textScale = 1}) {
   addTearDown(tester.view.resetDevicePixelRatio);
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 }
+
+Finder reminderSwitch() => find.descendant(
+  of: find.byKey(const Key('reminder-switch')),
+  matching: find.byType(Switch),
+);
+
+Finder audioSwitch() => find.descendant(
+  of: find.byKey(const Key('audio-cues-switch')),
+  matching: find.byType(Switch),
+);
 
 void main() {
   late FakeReminderService reminder;
@@ -44,7 +56,7 @@ void main() {
     await pumpSettings(tester);
 
     expect(find.text('Daily reminder'), findsOneWidget);
-    expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+    expect(tester.widget<Switch>(reminderSwitch()).value, isFalse);
     expect(find.text('18:00'), findsNothing);
   });
 
@@ -54,44 +66,111 @@ void main() {
     await build();
 
     await pumpSettings(tester);
-    await tester.tap(find.byType(Switch));
+    await tester.tap(reminderSwitch());
     await tester.pumpAndSettle();
 
     expect(reminder.permissionRequests, 1);
     expect(reminder.scheduled, [(hour: 18, minute: 0)]);
-    expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
+    expect(tester.widget<Switch>(reminderSwitch()).value, isTrue);
     expect(find.text('18:00'), findsOneWidget);
     expect(find.byType(SnackBar), findsNothing);
   });
 
-  testWidgets('denied: the switch reverts, nothing scheduled, snackbar shown', (
+  testWidgets(
+    'denied: the switch reverts and a persistent, actionable notice shows',
+    (tester) async {
+      await build(grant: false);
+
+      await pumpSettings(tester);
+      await tester.tap(reminderSwitch());
+      await tester.pumpAndSettle();
+
+      const blocked =
+          'Notifications are blocked. Enable them for Mabu Workout in Android Settings.';
+      expect(find.text(blocked), findsOneWidget);
+      expect(find.byType(SnackBar), findsNothing);
+      expect(tester.widget<Switch>(reminderSwitch()).value, isFalse);
+      expect(reminder.scheduled, isEmpty);
+      expect(controller.reminderEnabled, isFalse);
+      // No time row either - the reminder simply is not set.
+      expect(find.text('18:00'), findsNothing);
+
+      // The notice stays until the user dismisses it.
+      await tester.pump(const Duration(seconds: 10));
+      expect(find.text(blocked), findsOneWidget);
+      await tester.tap(find.text('Dismiss'));
+      await tester.pumpAndSettle();
+      expect(find.text(blocked), findsNothing);
+    },
+  );
+
+  testWidgets('a schedule failure can be retried from its persistent notice', (
     tester,
   ) async {
-    await build(grant: false);
-
+    await build();
     await pumpSettings(tester);
-    await tester.tap(find.byType(Switch));
+    reminder.throwOnSchedule = true;
+
+    await tester.tap(reminderSwitch());
     await tester.pumpAndSettle();
 
-    expect(find.text('Notification permission denied'), findsOneWidget);
-    expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
-    expect(reminder.scheduled, isEmpty);
-    expect(controller.reminderEnabled, isFalse);
-    // No time row either — the reminder simply is not set.
-    expect(find.text('18:00'), findsNothing);
+    expect(find.text('Notification permission denied'), findsNothing);
+    expect(find.byType(SnackBar), findsNothing);
+    expect(
+      find.text("Couldn't enable the reminder. Try again."),
+      findsOneWidget,
+    );
+    expect(tester.widget<Switch>(reminderSwitch()).value, isFalse);
+
+    await tester.pump(const Duration(seconds: 10));
+    expect(
+      find.text("Couldn't enable the reminder. Try again."),
+      findsOneWidget,
+    );
+
+    reminder.throwOnSchedule = false;
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+
+    expect(find.text("Couldn't enable the reminder. Try again."), findsNothing);
+    expect(tester.widget<Switch>(reminderSwitch()).value, isTrue);
+    expect(reminder.scheduled, [(hour: 18, minute: 0)]);
+  });
+
+  testWidgets('the reminder switch shows progress and ignores repeat taps', (
+    tester,
+  ) async {
+    await build();
+    await pumpSettings(tester);
+    reminder.scheduleGate = Completer<void>();
+
+    await tester.tap(reminderSwitch());
+    await tester.pump();
+
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(tester.widget<Switch>(reminderSwitch()).onChanged, isNull);
+    await tester.tap(reminderSwitch(), warnIfMissed: false);
+    await tester.pump();
+    expect(reminder.permissionRequests, 1);
+
+    reminder.scheduleGate!.complete();
+    await tester.pumpAndSettle();
+
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(tester.widget<Switch>(reminderSwitch()).value, isTrue);
   });
 
   testWidgets('turning it back off cancels the alarm', (tester) async {
     await build();
 
     await pumpSettings(tester);
-    await tester.tap(find.byType(Switch));
+    await tester.tap(reminderSwitch());
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(Switch));
+    await tester.tap(reminderSwitch());
     await tester.pumpAndSettle();
 
     expect(reminder.cancelCalls, 1);
-    expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+    expect(tester.widget<Switch>(reminderSwitch()).value, isFalse);
     expect(find.text('18:00'), findsNothing);
   });
 
@@ -99,7 +178,7 @@ void main() {
     await build();
 
     await pumpSettings(tester);
-    await tester.tap(find.byType(Switch));
+    await tester.tap(reminderSwitch());
     await tester.pumpAndSettle();
     await tester.tap(find.text('18:00'));
     await tester.pumpAndSettle();
@@ -117,38 +196,79 @@ void main() {
     expect(fields[1].controller.text, '00');
   });
 
-  testWidgets('a refused reschedule reports it and keeps the old time', (
+  testWidgets('a refused reschedule reports it persistently and can retry', (
     tester,
   ) async {
     await build();
 
     await pumpSettings(tester);
-    await tester.tap(find.byType(Switch));
+    await tester.tap(reminderSwitch());
     await tester.pumpAndSettle();
     expect(find.text('18:00'), findsOneWidget);
 
     reminder.throwOnSchedule = true;
     await tester.tap(find.text('18:00'));
     await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).at(0), '07');
+    await tester.enterText(find.byType(TextFormField).at(1), '05');
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
 
-    expect(
-      find.text(
-        "Couldn't update the reminder time. The old time is still set.",
-      ),
-      findsOneWidget,
-    );
+    const failed =
+        "Couldn't update the reminder time. The old time is still set.";
+    expect(find.text(failed), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
     // The row keeps the old time, matching the alarm the phone still has.
     expect(find.text('18:00'), findsOneWidget);
     expect(controller.reminderEnabled, isTrue);
+
+    await tester.pump(const Duration(seconds: 10));
+    expect(find.text(failed), findsOneWidget);
+
+    reminder.throwOnSchedule = false;
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+
+    expect(find.text(failed), findsNothing);
+    expect(find.text('07:05'), findsOneWidget);
+    expect(reminder.scheduled.last, (hour: 7, minute: 5));
+  });
+
+  testWidgets('rescheduling the time shows progress and ignores repeat taps', (
+    tester,
+  ) async {
+    _useWindow(tester, const Size(360, 800));
+    await build();
+    await controller.setEnabled(true);
+    await pumpSettings(tester);
+    reminder.scheduleGate = Completer<void>();
+
+    await tester.tap(find.text('18:00'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).at(0), '07');
+    await tester.enterText(find.byType(TextFormField).at(1), '05');
+    await tester.tap(find.text('OK'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    await tester.tap(find.text('18:00'), warnIfMissed: false);
+    await tester.pump();
+    // The row is not tappable while the reschedule is in flight.
+    expect(find.byType(TimePickerDialog), findsNothing);
+
+    reminder.scheduleGate!.complete();
+    await tester.pumpAndSettle();
+
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.text('07:05'), findsOneWidget);
   });
 
   testWidgets('cancelling the picker leaves the time alone', (tester) async {
     await build();
 
     await pumpSettings(tester);
-    await tester.tap(find.byType(Switch));
+    await tester.tap(reminderSwitch());
     await tester.pumpAndSettle();
     await tester.tap(find.text('18:00'));
     await tester.pumpAndSettle();
@@ -258,6 +378,34 @@ void main() {
       const TextSelection(baseOffset: 0, extentOffset: 8),
     );
     expect(boxes.map((b) => b.top.round()).toSet(), hasLength(1));
+  });
+
+  testWidgets('audio cues are on by default and toggle off', (tester) async {
+    await build();
+    await pumpSettings(tester);
+
+    expect(find.text('Audio cues'), findsOneWidget);
+    expect(find.text('Short spoken cues during a hold'), findsOneWidget);
+    expect(tester.widget<Switch>(audioSwitch()).value, isTrue);
+
+    await tester.tap(audioSwitch());
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<Switch>(audioSwitch()).value, isFalse);
+    expect(controller.audioCuesEnabled, isFalse);
+    expect(tester.widget<Switch>(reminderSwitch()).value, isFalse);
+  });
+
+  testWidgets('audio cues row fits at 2.0 text scale', (tester) async {
+    _useWindow(tester, const Size(360, 640), textScale: 2);
+    await build();
+    await controller.setEnabled(true);
+    await pumpSettings(tester);
+
+    await tester.drag(find.byType(ListView), const Offset(0, -300));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Audio cues'), findsOneWidget);
   });
 
   test('the reminder time label is zero-padded 24 h', () async {

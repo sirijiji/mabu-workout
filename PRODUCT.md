@@ -16,7 +16,7 @@ Measure and improve how long the user can hold a 馬步. One exercise, one numbe
 
 ## Positioning
 
-A minimal, offline, single-exercise hold timer. It refuses the shape of a gym app: no accounts, no cloud, no programs, no gamification layer around the practice. Its claim is narrow enough that a neighbouring fitness product could not truthfully copy it: the product is the held stance and the seconds, nothing else.
+A minimal, offline, single-exercise hold timer. It refuses the shape of a gym app: no accounts, no cloud, no forced programs, no gamification layer around the practice. An optional offline Guide, visual schemas and five-level guidance sit beside the free timer, not over it. Its claim is narrow enough that a neighbouring fitness product could not truthfully copy it: the product is the held stance and the seconds, nothing else.
 
 ## Operating Context
 
@@ -29,7 +29,9 @@ Used while standing in the stance, with the phone set down or held at a distance
 - Free-hold timer: 5-second countdown, drift-free count-up from the real start instant, explicit Done → confirm the duration → Save or Discard. Back during a live hold asks before discarding. The screen stays awake for the hold; a refused wakelock never interrupts the timer.
 - Stats: personal best, streak of consecutive days ending today or yesterday, today's total, last-7-days bars in seconds.
 - Daily reminder at a user-chosen time, default 18:00, scheduled locally and surviving reboots.
-- v1 scope, not confirmed as permanent: a single exercise (no stance library, guided sets or programs), English-only strings, no audio, voice, social sharing or pose detection.
+- Optional audio cues, on by default: six short locally bundled voice clips (hold, halfway, ten seconds, target reached, new record, rest over) play at clock thresholds during a hold or guided rest. The `Audio cues` switch in Settings persists the choice; haptics remain unchanged and audio failures never interrupt a hold. Clips are OGG Opus, under 8 KB total, played offline by Android SoundPool with no new permission or dependency.
+- Optional Guide: offline stance setup, safety, 12-question FAQ, three locally generated schemas and five guidance levels; free hold remains the default. Train offers Free hold or Level guidance below the ledger, persisted in SharedPreferences; level guidance fills the ring to the level target (30s per set, then 1m, 3m, 5m, 15m) and Guide can set the same choice. Level 1 runs three guided sets with a 45-second rest between them; every set is saved explicitly as a normal hold, and a session summary shows sets completed, total time, best set and the next best-hold milestone. Levels 2-5 stay single holds. No SQLite schema change.
+- v1 scope, not confirmed as permanent: a single exercise (no stance library, custom set builders or multi-exercise programs), English-only strings, no music, spoken coaching or full voice readout, social sharing or pose detection.
 - No state-management framework: constructor injection plus `ListenableBuilder`.
 
 ## Brand Commitments
@@ -51,7 +53,7 @@ Used while standing in the stance, with the phone set down or held at a distance
 2. A recorded hold is sacred: saving is explicit and confirmed, deletion is deliberate, nothing disappears silently.
 3. The phone is a bystander: the timer survives screen sleep, wakelock refusal and interruption without drifting or stopping.
 4. Offline by construction: local database, no accounts, no network permission.
-5. Practice over content: best, streak and reminder drive use; no programs or gamification to maintain.
+5. Practice over content: best, streak and reminder drive use; the Guide and levels stay optional guidance, with no forced programs or gamification to maintain.
 
 ## Accessibility & Inclusion
 

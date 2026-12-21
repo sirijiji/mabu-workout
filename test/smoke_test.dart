@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mabu_workout/data/app_database.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mabu_workout/data/session_repository.dart';
 import 'package:mabu_workout/main.dart';
 import 'package:mabu_workout/services/settings_controller.dart';
@@ -26,7 +27,9 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('launch surfaces a failed reminder re-arm', (tester) async {
+  testWidgets('launch keeps a failed reminder re-arm visible until dismissed', (
+    tester,
+  ) async {
     SharedPreferences.setMockInitialValues({
       'reminder_enabled': true,
       'reminder_hour': 7,
@@ -42,10 +45,17 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle();
 
-    expect(
-      find.text("Couldn't re-arm your reminder. It will retry next launch."),
-      findsOneWidget,
-    );
+    const failed = "Couldn't re-arm your reminder. It will retry next launch.";
+    expect(find.text(failed), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
     expect(controller.reminderEnabled, isTrue);
+
+    // Not a snackbar: the notice survives until the user dismisses it.
+    await tester.pump(const Duration(seconds: 10));
+    expect(find.text(failed), findsOneWidget);
+
+    await tester.tap(find.text('Dismiss'));
+    await tester.pumpAndSettle();
+    expect(find.text(failed), findsNothing);
   });
 }

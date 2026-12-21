@@ -23,6 +23,15 @@ void main() {
     expect(MabuTheme.labelStyle.fontSize, 12);
   });
 
+  test('body styles use a comfortable reading line height', () {
+    expect(MabuTheme.bodyLargeStyle.height, inInclusiveRange(1.5, 1.75));
+    expect(MabuTheme.bodyMediumStyle.height, inInclusiveRange(1.5, 1.75));
+    expect(
+      MabuTheme.dark.textTheme.bodySmall!.height,
+      inInclusiveRange(1.5, 1.75),
+    );
+  });
+
   test('dialogs, snackbars and the picker share one 4 px hairline', () {
     RoundedRectangleBorder rounded(ShapeBorder? shape) =>
         shape! as RoundedRectangleBorder;

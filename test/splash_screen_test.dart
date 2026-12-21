@@ -91,7 +91,7 @@ void main() {
 
     expect(find.byType(NavigationBar), findsOneWidget);
     // Stats are live on the first frame of the shell.
-    expect(find.text('0:42'), findsWidgets);
+    expect(find.text('42s'), findsWidgets);
   });
 
   testWidgets('a failed database open offers a retry, not an endless splash', (

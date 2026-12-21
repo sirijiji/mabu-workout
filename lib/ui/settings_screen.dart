@@ -1,13 +1,30 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../services/settings_controller.dart';
+import 'error_notice.dart';
 import 'theme.dart';
 
 /// Settings tab: daily reminder toggle + time picker.
-class SettingsScreen extends StatelessWidget {
+class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key, required this.controller});
 
   final SettingsController controller;
+
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  bool _toggling = false;
+  bool _savingTime = false;
+  String? _errorMessage;
+  String? _errorActionLabel;
+  VoidCallback? _errorAction;
+
+  SettingsController get controller => widget.controller;
+  bool get _busy => _toggling || _savingTime;
 
   String get _timeLabel {
     final h = controller.reminderHour.toString().padLeft(2, '0');
@@ -15,7 +32,81 @@ class SettingsScreen extends StatelessWidget {
     return '$h:$m';
   }
 
-  Future<void> _pickTime(BuildContext context) async {
+  void _clearError() {
+    if (_errorMessage == null) return;
+    setState(() {
+      _errorMessage = null;
+      _errorActionLabel = null;
+      _errorAction = null;
+    });
+  }
+
+  void _showError(
+    String message, {
+    String? actionLabel,
+    VoidCallback? onAction,
+  }) {
+    if (!mounted) return;
+    setState(() {
+      _errorMessage = message;
+      _errorActionLabel = actionLabel;
+      _errorAction = onAction;
+    });
+  }
+
+  Future<void> _setEnabled(bool value) async {
+    if (_busy) return;
+    setState(() {
+      _toggling = true;
+      _errorMessage = null;
+      _errorActionLabel = null;
+      _errorAction = null;
+    });
+    final result = await controller.setEnabled(value);
+    if (!mounted) return;
+    setState(() => _toggling = false);
+    switch (result) {
+      case ReminderToggleResult.permissionDenied:
+        _showError(
+          'Notifications are blocked. Enable them for Mabu Workout in '
+          'Android Settings.',
+          actionLabel: 'Try again',
+          onAction: () => _setEnabled(true),
+        );
+      case ReminderToggleResult.scheduleFailed:
+        _showError(
+          "Couldn't enable the reminder. Try again.",
+          actionLabel: 'Try again',
+          onAction: () => _setEnabled(true),
+        );
+      case ReminderToggleResult.on:
+      case ReminderToggleResult.off:
+        break;
+    }
+  }
+
+  Future<void> _applyTime(int hour, int minute) async {
+    if (_busy) return;
+    setState(() {
+      _savingTime = true;
+      _errorMessage = null;
+      _errorActionLabel = null;
+      _errorAction = null;
+    });
+    final ok = await controller.setTime(hour, minute);
+    if (!mounted) return;
+    setState(() => _savingTime = false);
+    if (!ok) {
+      _showError(
+        "Couldn't update the reminder time. The old time is still set.",
+        actionLabel: 'Try again',
+        onAction: () => _applyTime(hour, minute),
+      );
+    }
+  }
+
+  Future<void> _pickTime() async {
+    if (_busy) return;
     final picked = await showTimePicker(
       context: context,
       initialTime: TimeOfDay(
@@ -42,17 +133,8 @@ class SettingsScreen extends StatelessWidget {
         ),
       ),
     );
-    if (picked == null) return;
-    final ok = await controller.setTime(picked.hour, picked.minute);
-    if (!ok && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            "Couldn't update the reminder time. The old time is still set.",
-          ),
-        ),
-      );
-    }
+    if (picked == null || !mounted) return;
+    await _applyTime(picked.hour, picked.minute);
   }
 
   @override
@@ -100,13 +182,20 @@ class SettingsScreen extends StatelessWidget {
                       ),
                     ),
                     child: SwitchListTile(
+                      key: const Key('reminder-switch'),
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 24,
                         vertical: 4,
                       ),
                       // Both rows open with a 24 px icon so their titles share
                       // one text spine down the page.
-                      secondary: const Icon(Icons.notifications_none),
+                      secondary: _toggling
+                          ? const SizedBox(
+                              width: 24,
+                              height: 24,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.notifications_none),
                       title: const Text('Daily reminder'),
                       subtitle: Text(
                         'A nudge to hold your 馬步',
@@ -117,22 +206,59 @@ class SettingsScreen extends StatelessWidget {
                         ),
                       ),
                       value: controller.reminderEnabled,
-                      onChanged: (value) async {
-                        final ok = await controller.setEnabled(value);
-                        if (!ok && context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Notification permission denied'),
-                            ),
-                          );
-                        }
-                      },
+                      onChanged: _busy ? null : _setEnabled,
                     ),
                   ),
                   if (controller.reminderEnabled)
-                    _ReminderTimeRow(
-                      timeLabel: _timeLabel,
-                      onTap: () => _pickTime(context),
+                    Container(
+                      decoration: const BoxDecoration(
+                        border: Border(
+                          bottom: BorderSide(color: MabuTheme.border),
+                        ),
+                      ),
+                      child: _ReminderTimeRow(
+                        timeLabel: _timeLabel,
+                        busy: _savingTime,
+                        onTap: _busy ? null : _pickTime,
+                      ),
+                    ),
+                  Container(
+                    decoration: const BoxDecoration(
+                      border: Border(
+                        bottom: BorderSide(color: MabuTheme.border),
+                      ),
+                    ),
+                    child: SwitchListTile(
+                      key: const Key('audio-cues-switch'),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 24,
+                        vertical: 4,
+                      ),
+                      secondary: const Icon(Icons.volume_up_outlined),
+                      title: const Text('Audio cues'),
+                      subtitle: Text(
+                        'Short spoken cues during a hold',
+                        style: TextStyle(
+                          fontFamily: MabuTheme.sans,
+                          fontFamilyFallback: MabuTheme.cjkFallback,
+                          color: MabuTheme.muted,
+                        ),
+                      ),
+                      value: controller.audioCuesEnabled,
+                      onChanged: (value) {
+                        unawaited(controller.setAudioCuesEnabled(value));
+                      },
+                    ),
+                  ),
+                  if (_errorMessage != null)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
+                      child: ErrorNotice(
+                        message: _errorMessage!,
+                        actionLabel: _errorActionLabel,
+                        onAction: _errorAction,
+                        onDismiss: _clearError,
+                      ),
                     ),
                 ],
               );
@@ -148,10 +274,15 @@ class SettingsScreen extends StatelessWidget {
 /// and the tabular serif time. At large text scales the time drops beneath the
 /// label instead of squeezing one word per line beside it.
 class _ReminderTimeRow extends StatelessWidget {
-  const _ReminderTimeRow({required this.timeLabel, required this.onTap});
+  const _ReminderTimeRow({
+    required this.timeLabel,
+    required this.busy,
+    required this.onTap,
+  });
 
   final String timeLabel;
-  final VoidCallback onTap;
+  final bool busy;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -162,7 +293,9 @@ class _ReminderTimeRow extends StatelessWidget {
     );
     final time = Text(timeLabel, style: MabuTheme.timeValueStyle);
     return Semantics(
+      container: true,
       button: true,
+      enabled: onTap != null,
       label: 'Reminder time, $timeLabel',
       onTap: onTap,
       child: ExcludeSemantics(
@@ -175,7 +308,14 @@ class _ReminderTimeRow extends StatelessWidget {
                   ? CrossAxisAlignment.start
                   : CrossAxisAlignment.center,
               children: [
-                const Icon(Icons.alarm, color: MabuTheme.muted),
+                if (busy)
+                  const SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                else
+                  const Icon(Icons.alarm, color: MabuTheme.muted),
                 const SizedBox(width: 16),
                 Expanded(
                   child: largeText

@@ -9,14 +9,74 @@ const reminderNotificationId = 1;
 /// Initializes the timezone database and pins [tz.local] to the device's IANA
 /// zone. `initializeTimeZones()` alone leaves local at `Etc/UTC`, which would
 /// shift a user's 18:00 reminder by their UTC offset.
-Future<void> configureLocalTimeZone({
+Future<tz.Location> configureLocalTimeZone({
   Future<String> Function()? zoneName,
 }) async {
   tzdata.initializeTimeZones();
-  final name =
-      await (zoneName ??
-          () async => (await FlutterTimezone.getLocalTimezone()).identifier)();
-  tz.setLocalLocation(tz.getLocation(name));
+  final name = await (zoneName ?? _deviceZoneName)();
+  final location = resolveLocalTimeZone(name);
+  tz.setLocalLocation(location);
+  return location;
+}
+
+Future<String> _deviceZoneName() async =>
+    (await FlutterTimezone.getLocalTimezone()).identifier;
+
+const _zoneAliases = <String, String>{
+  'GMT': 'Etc/GMT',
+  'UTC': 'Etc/UTC',
+  'Z': 'Etc/UTC',
+  'Zulu': 'Etc/UTC',
+  'Universal': 'Etc/UTC',
+  'Greenwich': 'Etc/GMT',
+  'UCT': 'Etc/UCT',
+  'Etc/Universal': 'Etc/UTC',
+  'Etc/Zulu': 'Etc/UTC',
+  'Etc/Greenwich': 'Etc/GMT',
+};
+
+final _offsetZone = RegExp(
+  r'^(?:GMT|UTC)?([+-])(\d{1,2})(?::?(\d{2}))?$',
+  caseSensitive: false,
+);
+
+/// Resolves the name reported by the platform to a timezone database location.
+///
+/// Android can report aliases (`GMT`, `UTC`) or fixed offsets (`GMT+01:00`)
+/// that `getLocation` does not contain. Known names resolve normally, aliases
+/// map to their Etc equivalents, fixed offsets become fixed-offset Locations,
+/// and anything still unknown keeps the device's current UTC offset rather
+/// than silently scheduling in UTC.
+tz.Location resolveLocalTimeZone(String platformName) {
+  final name = platformName.trim();
+  final canonical = _zoneAliases[name] ?? name;
+  if (canonical.isNotEmpty) {
+    try {
+      return tz.getLocation(canonical);
+    } on tz.LocationNotFoundException {
+      // Fall through to fixed-offset and current-offset handling.
+    }
+  }
+
+  final match = _offsetZone.firstMatch(name);
+  if (match != null) {
+    final sign = match.group(1) == '+' ? 1 : -1;
+    final hours = int.parse(match.group(2)!);
+    final minutes = int.parse(match.group(3) ?? '0');
+    if (hours <= 14 && minutes < 60) {
+      final offset = Duration(hours: sign * hours, minutes: sign * minutes);
+      final label = name.isEmpty ? 'UTC' : name;
+      return tz.Location(label, [tz.minTime], [0], [
+        tz.TimeZone(offset, isDst: false, abbreviation: label),
+      ]);
+    }
+  }
+
+  final fallbackOffset = DateTime.now().timeZoneOffset;
+  final label = name.isEmpty ? 'UTC' : name;
+  return tz.Location(label, [tz.minTime], [0], [
+    tz.TimeZone(fallbackOffset, isDst: false, abbreviation: label),
+  ]);
 }
 
 /// Daily reminder plumbing. Injectable so tests never touch the plugin.
