@@ -58,7 +58,8 @@ is never broken by the day still in progress.
 |---|---|---|
 | ink | `#171310` | screen background, native launch, icon ground |
 | surface | `#221C16` | dialogs, snackbars, ring track |
-| hairline | `#3A3127` | 1 px rules, borders, dividers |
+| hairline | `#3A3127` | decorative 1 px rules, chart baselines, dialog hairlines |
+| control hairline | `#7A6A58` | interactive outlines: Give up, off switch, picker fields (3.5:1 / 3.2:1) |
 | nav ink | `#12100C` | navigation bar and rail |
 | paper / muted | `#F2EADA` / `#B9AC97` | copy and labels (15.4:1 / 8.3:1 on ink) |
 | cinnabar | `#D65A3A` | seal, values, ring, the one filled action |
@@ -71,7 +72,9 @@ interface copy and labels; a two-glyph subset of Noto Serif SC
 `assets/fonts/FONTS.md`. The countdown and running hold also show a locally
 generated, paper-toned mabu stance shadow (`assets/images/mabu-stance.png`,
 provenance in `docs/mabu-stance.md`), and the Train tab uses a small custom
-stance glyph drawn in code. The page is ruled with hairlines rather than carded,
+stance glyph drawn in code. The launcher icon, Android 13 themed layer and
+notification small icon all use the stance silhouette as well, with no Chinese
+character in any system icon. The page is ruled with hairlines rather than carded,
 one filled cinnabar surface is allowed per screen, celadon is reserved for what
 is earned, and a tiled paper grain sits over the whole app. On a short window
 the seal yields so the ledger and START HOLD stay above the fold. There are no
@@ -81,7 +84,7 @@ full system.
 ## Stack
 
 Flutter stable (Material 3 via `material_ui`), sqflite, shared_preferences,
-flutter_local_notifications + timezone, wakelock_plus. No state-management
+flutter_local_notifications + timezone + flutter_timezone, wakelock_plus. No state-management
 package: dependencies are injected through constructors and screens listen with
 `ListenableBuilder`.
 
@@ -113,24 +116,36 @@ Notes for anyone extending the tests:
 
 ## Build
 
+Release builds are signed with a local keystore, not the debug key. Copy
+`android/key.properties.example` to `android/key.properties` (gitignored) and
+point `storeFile` at your keystore outside the repository. Release Gradle tasks
+fail with an instruction if that file is missing; debug and test builds do not
+need it. Changing signing keys later requires uninstalling the old build before
+Android will install the new one.
+
 ```bash
-flutter build apk --release
-# → build/app/outputs/flutter-apk/app-release.apk
+flutter build apk --release --split-per-abi
+# → build/app/outputs/flutter-apk/app-arm64-v8a-release.apk  (modern phones, ~18 MB)
+# → build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk
+# → build/app/outputs/flutter-apk/app-x86_64-release.apk    (emulators)
+adb install build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
 ```
 
-`flutter install`, or `adb install build/app/outputs/flutter-apk/app-release.apk`
-on a device.
+Use `flutter build appbundle --release` for Play distribution. A universal
+`flutter build apk --release` still works when signed, but ships all three ABIs
+and is about 53 MB; keep it for emulator convenience only.
 
-The release APK carries `applicationId com.mabu.workout`, the label
-"Mabu Workout", and the permissions POST_NOTIFICATIONS, RECEIVE_BOOT_COMPLETED
-and VIBRATE — nothing else.
+The APK carries `applicationId com.mabu.workout`, the label "Mabu Workout", and
+the app permissions POST_NOTIFICATIONS, RECEIVE_BOOT_COMPLETED and VIBRATE.
+The only other manifest permission is AndroidX's internal signature-level
+`DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`; there is no network permission.
 
 ## Layout
 
 ```
 android/app/src/main/res/    launch themes (ink, light + dark, v31 splash), icons
 assets/fonts/                Source Serif 4, Noto Sans, MabuCJK subset + OFL licences
-assets/icon/                 source icon (cinnabar seal with 馬 on the ink tile)
+assets/icon/                 source icon (cinnabar seal with the stance silhouette on ink)
 assets/images/               tiled paper grain overlay, mabu stance shadow icon
 lib/
   data/       app_database (schema, path), session_repository (CRUD + aggregates), stats (pure)
@@ -141,3 +156,10 @@ test/         unit + widget suites, test/support/fakes.dart
 docs/screenshots/  release-build screens used in this README
 docs/superpowers/  design spec, implementation plan, conformance log
 ```
+
+## License
+
+Source-available under the [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE),
+copyright (c) 2026 sirijiji. Third-party fonts and Flutter packages keep their
+own licenses (see `assets/fonts/` and the app's `NOTICES.Z`); the generated
+stance silhouette is local work documented in `docs/mabu-stance.md`.

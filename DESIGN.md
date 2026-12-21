@@ -5,6 +5,7 @@ colors:
   ink: "#171310"
   surface: "#221C16"
   hairline: "#3A3127"
+  control-border: "#7A6A58"
   nav-ink: "#12100C"
   paper: "#F2EADA"
   muted: "#B9AC97"
@@ -85,7 +86,7 @@ components:
   action-outline:
     backgroundColor: "transparent"
     textColor: "{colors.muted}"
-    borderColor: "{colors.hairline}"
+    borderColor: "{colors.control-border}"
     rounded: "{rounded.control}"
     height: "52px"
   ledger-band:
@@ -141,9 +142,11 @@ few words, and it never fidgets.
 
 A single ink ground, warm paper text, one cinnabar accent and one celadon
 glaze. Contrast is measured against the ink ground: paper 15.4:1, muted 8.3:1,
-cinnabar 4.7:1, cinnabar-text 5.8:1, celadon 8.9:1, and ink on cinnabar 4.7:1.
-Cinnabar-text is the lighter cut for text actions: on the dialog surface it is
-5.3:1, where raw cinnabar would only reach 4.3:1.
+cinnabar 4.7:1, cinnabar-text 5.8:1, celadon 8.9:1, ink on cinnabar 4.7:1 and
+control-border 3.54:1. Cinnabar-text is the lighter cut for text actions: on
+the dialog surface it is 5.3:1, where raw cinnabar would only reach 4.3:1.
+Control-border is the stronger cut for interactive outlines: on surface it is
+3.24:1, where the decorative hairline would only reach 1.32:1.
 
 ### Primary
 
@@ -167,7 +170,11 @@ Cinnabar-text is the lighter cut for text actions: on the dialog surface it is
 
 - **Ink** (#171310): screen background and native launch ground.
 - **Surface** (#221C16): dialogs, snackbars and the ring track. Never a card.
-- **Hairline** (#3A3127): 1 px rules, borders and dividers.
+- **Hairline** (#3A3127): decorative 1 px rules, chart baselines, dialog
+  hairlines and dividers. Never an interactive control boundary.
+- **Control Border** (#7A6A58): interactive boundaries only: the outlined
+  secondary button, the off switch track and enabled picker fields. Clears the
+  3:1 non-text contrast threshold on ink (3.54:1) and surface (3.24:1).
 - **Nav Ink** (#12100C): the navigation surfaces, one step deeper than the page.
 - **Paper** (#F2EADA): primary text and the live numerals.
 - **Muted** (#B9AC97): secondary copy, labels, inactive navigation, empty states.
@@ -280,7 +287,7 @@ ring and the switch knob.
 - **Primary:** solid cinnabar, ink label, Noto Sans 18 w600, 1.6 tracking,
   uppercase. Press scales the whole surface to 0.98 over 120 ms, or not at all
   when animations are disabled.
-- **Secondary:** transparent with a 1 px hairline border and muted label.
+- **Secondary:** transparent with a 1 px control-border outline and muted label.
 - **Text:** cinnabar-text label, no fill, no border; clears AA on both ink and
   the dialog surface.
 - **Dialog primary:** the same filled cinnabar rectangle, used for Save and
@@ -377,19 +384,23 @@ scale or a short landscape window never clips the message.
 ### Settings
 
 Ruled rows, not cards, capped at 560 px like the practice column: a top and
-bottom hairline around the reminder switch, with the cinnabar switch track.
-Both rows open with a 24 px muted icon (bell, alarm) so their titles share one
-text spine. The time row shows a serif 20 tabular time in paper; above a 1.3
-text scale the time drops beneath the label so no word breaks mid-word.
+bottom hairline around the reminder switch, with the cinnabar switch track when
+on and a control-border outline when off. Both rows open with a 24 px muted icon
+(bell, alarm) so their titles share one text spine. The time row shows a serif
+20 tabular time in paper; above a 1.3 text scale the time drops beneath the
+label so no word breaks mid-word. Alarms are scheduled in the device's IANA
+local zone, read through `flutter_timezone`, so the chosen time is the time the
+phone uses, including DST.
 
 Tapping the time opens the forced 24-hour picker, which belongs to the same
 page: a 4 px radius surface dialog with a 1 px hairline and no elevation. Input
-mode is the default, with two ink fields (serif 40 tabular numerals), a serif
-22 dialog title and uppercase labels. Text actions use cinnabar-text. The dial
-toggle stays available and themed with an ink dial plate, paper hand and paper
-selected value, so no selector becomes a second filled cinnabar surface. The Material picker's fixed
-geometry caps its own title and labels at 1.2x so the dialog cannot overflow
-at a 2.0 system text scale.
+mode is the default, with two ink fields outlined in control-border (serif 40
+tabular numerals), a serif 22 dialog title and uppercase labels. Text actions
+use cinnabar-text. The dial toggle stays available and themed with an ink dial
+plate, paper hand and paper selected value, so no selector becomes a second
+filled cinnabar surface. The Material picker's fixed geometry caps its own
+title and labels at 1.2x so the dialog cannot overflow at a 2.0 system text
+scale.
 
 ### Splash
 
@@ -402,10 +413,13 @@ the Android 12 splash use the same ink #171310, so there is no visible seam.
 
 ### Native Assets
 
-The launcher icon is a filled cinnabar seal square with 馬 in paper on ink. The
-adaptive foreground keeps the seal inside the 66 dp safe circle; the monochrome
-layer is the 馬 silhouette for Android 13 themed icons. The notification small
-icon is a white 馬 alpha mask at every drawable density.
+The launcher icon is the filled cinnabar seal square carrying the generated
+paper horse-stance silhouette on ink; no system icon contains a Chinese
+character. The adaptive foreground keeps the seal inside the 66 dp safe zone;
+the monochrome layer is the same stance silhouette in white for Android 13
+themed icons. The notification small icon is a white stance alpha mask at
+every drawable density. Source layers live in `assets/icon/` and are
+regenerated with `dart run flutter_launcher_icons`.
 
 ## Do's and Don'ts
 

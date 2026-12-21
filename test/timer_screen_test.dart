@@ -274,6 +274,52 @@ void main() {
     expect(ring(tester).color, ringColour(_green));
   });
 
+  testWidgets('tapping outside Save hold keeps the dialog and the hold', (
+    tester,
+  ) async {
+    await startHold(tester);
+    await advance(tester, const Duration(seconds: 10));
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(find.text('Save hold'), findsOneWidget);
+
+    await tester.tapAt(const Offset(8, 8));
+    await tester.pumpAndSettle();
+    expect(find.text('Save hold'), findsOneWidget);
+
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect((await repo.allSessions()).single.seconds, 10);
+  });
+
+  testWidgets('system back on Save hold returns to the frozen timer', (
+    tester,
+  ) async {
+    await startHold(tester);
+    await advance(tester, const Duration(seconds: 10));
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(find.text('Save hold'), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Save hold'), findsNothing);
+    expect(find.byType(TimerScreen), findsOneWidget);
+    expect(mainReadout(text: '0:10'), findsOneWidget);
+    expect(await repo.allSessions(), isEmpty);
+
+    // The hold stays frozen while the user decides; Done can reopen it.
+    await advance(tester, const Duration(seconds: 5));
+    expect(mainReadout(text: '0:10'), findsOneWidget);
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(find.text('Save hold'), findsOneWidget);
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect((await repo.allSessions()).single.seconds, 10);
+  });
+
   testWidgets('the save dialog has no em-dash', (tester) async {
     await startHold(tester);
     await advance(tester, const Duration(seconds: 1));

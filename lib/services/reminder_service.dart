@@ -1,9 +1,23 @@
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 /// Fixed id for the single daily reminder notification.
 const reminderNotificationId = 1;
+
+/// Initializes the timezone database and pins [tz.local] to the device's IANA
+/// zone. `initializeTimeZones()` alone leaves local at `Etc/UTC`, which would
+/// shift a user's 18:00 reminder by their UTC offset.
+Future<void> configureLocalTimeZone({
+  Future<String> Function()? zoneName,
+}) async {
+  tzdata.initializeTimeZones();
+  final name =
+      await (zoneName ??
+          () async => (await FlutterTimezone.getLocalTimezone()).identifier)();
+  tz.setLocalLocation(tz.getLocation(name));
+}
 
 /// Daily reminder plumbing. Injectable so tests never touch the plugin.
 abstract class ReminderService {
@@ -25,7 +39,6 @@ class ReminderServiceImpl implements ReminderService {
 
   Future<void> _ensureInit() async {
     if (_initialized) return;
-    tzdata.initializeTimeZones();
     await _plugin.initialize(
       settings: const InitializationSettings(
         // A monochrome drawable, not the adaptive launcher icon: Android tints
@@ -50,6 +63,9 @@ class ReminderServiceImpl implements ReminderService {
   @override
   Future<void> scheduleDaily(int hour, int minute) async {
     await _ensureInit();
+    // Refresh on every schedule so a timezone change while the app is open
+    // still produces a local-time alarm.
+    await configureLocalTimeZone();
     final now = tz.TZDateTime.now(tz.local);
     var when = tz.TZDateTime(
       tz.local,

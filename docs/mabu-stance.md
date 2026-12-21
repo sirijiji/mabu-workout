@@ -26,5 +26,11 @@
 
 In the app the PNG is tinted with the muted colour. It appears as a dimmed
 72 px countdown cue, then as a full 96 px shadow stacked above or set beside
-the running hold ring. This note lives outside `assets/` so it is not bundled
-in the APK.
+the running hold ring.
+
+The same generated silhouette replaces the Chinese character in every Android
+system icon: `assets/icon/mabu.png` and `mabu_fg.png` place a paper cutout
+inside the cinnabar seal square on ink, `mabu_mono.png` is the white Android 13
+themed layer, and `android/app/src/main/res/drawable-*/ic_stat_mabu.png` are
+white notification masks. This note lives outside `assets/` so it is not
+bundled in the APK.

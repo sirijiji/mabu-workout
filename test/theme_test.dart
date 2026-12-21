@@ -42,6 +42,35 @@ void main() {
     expect(picker.side.color, MabuTheme.border);
   });
 
+  test('interactive control borders meet the 3:1 non-text threshold', () {
+    final outlined = MabuTheme.dark.outlinedButtonTheme.style!.side!.resolve(
+      <WidgetState>{},
+    )!;
+    expect(_contrast(outlined.color, MabuTheme.ink), greaterThanOrEqualTo(3.0));
+
+    final switchOutline = MabuTheme.dark.switchTheme.trackOutlineColor!.resolve(
+      <WidgetState>{},
+    )!;
+    expect(_contrast(switchOutline, MabuTheme.ink), greaterThanOrEqualTo(3.0));
+
+    final pickerInput =
+        MabuTheme.dark.timePickerTheme.inputDecorationTheme!.enabledBorder!
+            as OutlineInputBorder;
+    expect(
+      _contrast(pickerInput.borderSide.color, MabuTheme.surface),
+      greaterThanOrEqualTo(3.0),
+    );
+  });
+
+  test('ledger styles live on MabuTheme with tabular figures', () {
+    expect(MabuTheme.dayHeadingStyle.fontFamily, MabuTheme.serif);
+    expect(MabuTheme.dayHeadingStyle.fontSize, 16);
+    expect(MabuTheme.holdRowStyle.fontSize, 18);
+    expect(MabuTheme.holdRowStyle.fontFeatures, isNotEmpty);
+    expect(MabuTheme.timeValueStyle.fontSize, 20);
+    expect(MabuTheme.timeValueStyle.fontFeatures, isNotEmpty);
+  });
+
   test('text actions pass AA on both the ink page and the dialog surface', () {
     final style = MabuTheme.dark.textButtonTheme.style!;
     final color = style.foregroundColor!.resolve(<WidgetState>{})!;

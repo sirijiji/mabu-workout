@@ -153,14 +153,6 @@ class _ReminderTimeRow extends StatelessWidget {
   final String timeLabel;
   final VoidCallback onTap;
 
-  static const _timeStyle = TextStyle(
-    fontFamily: MabuTheme.serif,
-    fontSize: 20,
-    fontWeight: FontWeight.w600,
-    color: MabuTheme.text,
-    fontFeatures: [FontFeature.tabularFigures()],
-  );
-
   @override
   Widget build(BuildContext context) {
     final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.3;
@@ -168,7 +160,7 @@ class _ReminderTimeRow extends StatelessWidget {
       'Reminder time',
       style: MabuTheme.bodyLargeStyle.copyWith(color: MabuTheme.text),
     );
-    final time = Text(timeLabel, style: _timeStyle);
+    final time = Text(timeLabel, style: MabuTheme.timeValueStyle);
     return Semantics(
       button: true,
       label: 'Reminder time, $timeLabel',

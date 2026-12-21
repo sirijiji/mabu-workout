@@ -211,6 +211,8 @@ class _TimerScreenState extends State<TimerScreen> {
     final held = _held;
     final choice = await showDialog<bool>(
       context: context,
+      // An outside tap must never dismiss the only chance to save the hold.
+      barrierDismissible: false,
       builder: (ctx) => AlertDialog(
         title: const Text('Save hold'),
         content: Text('Hold ${formatDuration(held.inSeconds)}. Save?'),
@@ -230,9 +232,12 @@ class _TimerScreenState extends State<TimerScreen> {
     _dialogOpen = false;
     if (choice == true) {
       await _save(held);
-    } else {
+    } else if (choice == false) {
+      // Only the explicit Discard action leaves the timer.
       _popScreen();
     }
+    // A system Back dismisses the dialog with null: stay on the frozen hold so
+    // Done can reopen the same decision.
   }
 
   Future<void> _confirmGiveUp() async {
@@ -542,7 +547,7 @@ class _RunningView extends StatelessWidget {
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size(140, 52),
                       foregroundColor: MabuTheme.muted,
-                      side: const BorderSide(color: MabuTheme.border),
+                      side: const BorderSide(color: MabuTheme.controlBorder),
                     ),
                     child: const Text('Give up'),
                   ),

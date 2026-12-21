@@ -1,0 +1,6 @@
+# Copy to android/key.properties (gitignored) for release builds.
+# Keep the keystore itself outside the repository; never commit either file.
+storePassword=change-me
+keyPassword=change-me
+keyAlias=mabu-release
+storeFile=/absolute/path/to/mabu-workout-release.jks

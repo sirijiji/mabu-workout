@@ -71,6 +71,74 @@ void main() {
     },
   );
 
+  test('launcher, themed and notification icons carry the stance layers', () {
+    ({int width, int height, int colorType}) pngInfo(String path) {
+      final bytes = File(path).readAsBytesSync();
+      expect(bytes.sublist(0, 8), [137, 80, 78, 71, 13, 10, 26, 10]);
+      int u32(int at) =>
+          (bytes[at] << 24) |
+          (bytes[at + 1] << 16) |
+          (bytes[at + 2] << 8) |
+          bytes[at + 3];
+      return (width: u32(16), height: u32(20), colorType: bytes[25]);
+    }
+
+    final legacy = pngInfo('assets/icon/mabu.png');
+    expect(legacy.width, 1024);
+    expect(legacy.height, 1024);
+    expect(legacy.colorType, 2, reason: 'opaque ink plate');
+
+    final foreground = pngInfo('assets/icon/mabu_fg.png');
+    expect(foreground.width, 1024);
+    expect(foreground.height, 1024);
+    expect(foreground.colorType, 6, reason: 'transparent adaptive layer');
+
+    final mono = pngInfo('assets/icon/mabu_mono.png');
+    expect(mono.width, 1024);
+    expect(mono.height, 1024);
+    expect(mono.colorType, 6, reason: 'transparent tintable mask');
+
+    const densities = {
+      'mdpi': 1,
+      'hdpi': 1.5,
+      'xhdpi': 2,
+      'xxhdpi': 3,
+      'xxxhdpi': 4,
+    };
+    for (final entry in densities.entries) {
+      final d = entry.key;
+      final scale = entry.value;
+      final notif = pngInfo(
+        'android/app/src/main/res/drawable-$d/ic_stat_mabu.png',
+      );
+      expect(notif.width, (24 * scale).round());
+      expect(notif.height, (24 * scale).round());
+      expect(notif.colorType, 6, reason: 'notification mask is RGBA at $d');
+
+      final fg = pngInfo(
+        'android/app/src/main/res/drawable-$d/ic_launcher_foreground.png',
+      );
+      expect(fg.width, (108 * scale).round());
+      expect(fg.colorType, 6);
+
+      final theme = pngInfo(
+        'android/app/src/main/res/drawable-$d/ic_launcher_monochrome.png',
+      );
+      expect(theme.width, (108 * scale).round());
+      expect(theme.colorType, 6);
+
+      final launcher = pngInfo(
+        'android/app/src/main/res/mipmap-$d/ic_launcher.png',
+      );
+      expect(launcher.width, (48 * scale).round());
+    }
+
+    final adaptive = File(
+      'android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml',
+    ).readAsStringSync();
+    expect(adaptive, contains('<monochrome>'));
+  });
+
   testWidgets('the 馬步 mark asks for a font that has those glyphs', (
     tester,
   ) async {

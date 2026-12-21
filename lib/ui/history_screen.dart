@@ -537,13 +537,7 @@ class _DayHeader extends StatelessWidget {
       ),
       child: Text(
         formatDayHeading(date, now, total),
-        style: const TextStyle(
-          fontFamily: MabuTheme.serif,
-          fontSize: 16,
-          fontWeight: FontWeight.w600,
-          letterSpacing: 0.3,
-          color: MabuTheme.text,
-        ),
+        style: MabuTheme.dayHeadingStyle,
       ),
     );
   }
@@ -566,13 +560,7 @@ class _SessionTile extends StatelessWidget {
       leading: Container(width: 3, height: 20, color: MabuTheme.cinnabar),
       title: Text(
         formatDuration(session.seconds),
-        style: const TextStyle(
-          fontFamily: MabuTheme.serif,
-          fontSize: 18,
-          fontWeight: FontWeight.w600,
-          color: MabuTheme.text,
-          fontFeatures: [FontFeature.tabularFigures()],
-        ),
+        style: MabuTheme.holdRowStyle,
       ),
       onLongPress: onDelete,
       // Long-press still works, but deletion is no longer hidden behind it.

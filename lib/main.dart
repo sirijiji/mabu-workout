@@ -35,9 +35,6 @@ Future<void> main() async {
     reminder: ReminderServiceImpl(),
     prefs: prefs,
   );
-  // The OS drops scheduled alarms on reboot or update. Re-arm an enabled
-  // reminder without delaying startup; a refusal is retried next launch.
-  unawaited(controller.reconcile());
   runApp(
     MabuWorkoutApp(
       repo: repo,
@@ -48,7 +45,7 @@ Future<void> main() async {
   );
 }
 
-class MabuWorkoutApp extends StatelessWidget {
+class MabuWorkoutApp extends StatefulWidget {
   const MabuWorkoutApp({
     super.key,
     required this.repo,
@@ -65,9 +62,40 @@ class MabuWorkoutApp extends StatelessWidget {
   final WakelockService? wakelock;
 
   @override
+  State<MabuWorkoutApp> createState() => _MabuWorkoutAppState();
+}
+
+class _MabuWorkoutAppState extends State<MabuWorkoutApp> {
+  final _messengerKey = GlobalKey<ScaffoldMessengerState>();
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_reconcileReminder());
+  }
+
+  /// The OS drops scheduled alarms on reboot or update, so re-arm an enabled
+  /// reminder at launch. A refusal keeps the stored preference for the next
+  /// launch and tells the user instead of leaving a silent gap.
+  Future<void> _reconcileReminder() async {
+    final ok = await widget.controller.reconcile();
+    if (ok || !mounted) return;
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return;
+    _messengerKey.currentState?.showSnackBar(
+      const SnackBar(
+        content: Text(
+          "Couldn't re-arm your reminder. It will retry next launch.",
+        ),
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Mabu Workout',
+      scaffoldMessengerKey: _messengerKey,
       theme: MabuTheme.dark,
       // One paper tooth over every surface: the ground reads as fibrous ink
       // paper rather than flat charcoal, and no screen has to repeat it.
@@ -93,12 +121,12 @@ class MabuWorkoutApp extends StatelessWidget {
         ],
       ),
       home: SplashScreen(
-        repo: repo,
+        repo: widget.repo,
         onReady: ShellScreen(
-          repo: repo,
-          controller: controller,
-          clock: clock,
-          wakelock: wakelock,
+          repo: widget.repo,
+          controller: widget.controller,
+          clock: widget.clock,
+          wakelock: widget.wakelock,
         ),
       ),
     );

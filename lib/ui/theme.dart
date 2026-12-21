@@ -12,7 +12,14 @@ class MabuTheme {
   // Ground and surfaces.
   static const ink = Color(0xFF171310);
   static const surface = Color(0xFF221C16);
+
+  /// Decorative 1 px rules, chart baselines and dialog hairlines.
   static const border = Color(0xFF3A3127);
+
+  /// Interactive boundaries (outlined buttons, off switch track, enabled
+  /// picker fields). It clears WCAG 1.4.11's 3:1 threshold on both ink (3.54:1)
+  /// and surface (3.24:1), where [border] is only 1.45:1 and 1.32:1.
+  static const controlBorder = Color(0xFF7A6A58);
   static const navInk = Color(0xFF12100C);
 
   // Ink and paper.
@@ -117,6 +124,33 @@ class MabuTheme {
     fontSize: 22,
     letterSpacing: 2.4,
     color: text,
+  );
+
+  /// Day-group heading in History (`Today, 0:49 total`).
+  static const dayHeadingStyle = TextStyle(
+    fontFamily: serif,
+    fontSize: 16,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 0.3,
+    color: text,
+  );
+
+  /// A single hold duration in the History ledger.
+  static const holdRowStyle = TextStyle(
+    fontFamily: serif,
+    fontSize: 18,
+    fontWeight: FontWeight.w600,
+    color: text,
+    fontFeatures: [FontFeature.tabularFigures()],
+  );
+
+  /// The reminder time value in Settings.
+  static const timeValueStyle = TextStyle(
+    fontFamily: serif,
+    fontSize: 20,
+    fontWeight: FontWeight.w600,
+    color: text,
+    fontFeatures: [FontFeature.tabularFigures()],
   );
 
   /// Style for the 馬步 seal: the bundled CJK subset inside the serif family
@@ -288,7 +322,7 @@ class MabuTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: text,
-          side: const BorderSide(color: border),
+          side: const BorderSide(color: controlBorder),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
           textStyle: const TextStyle(
             fontFamily: sans,
@@ -322,7 +356,11 @@ class MabuTheme {
           return states.contains(WidgetState.selected) ? cinnabar : surface;
         }),
         trackOutlineColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.selected) ? cinnabar : border,
+          (states) => states.contains(WidgetState.selected)
+              ? cinnabar
+              : states.contains(WidgetState.disabled)
+              ? border
+              : controlBorder,
         ),
       ),
       // The picker is part of the printed page, not a Material sheet: a 4 px
@@ -356,7 +394,7 @@ class MabuTheme {
         ),
         hourMinuteShape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(8),
-          side: const BorderSide(color: border),
+          side: const BorderSide(color: controlBorder),
         ),
         inputDecorationTheme: InputDecorationThemeData(
           filled: true,
@@ -364,7 +402,7 @@ class MabuTheme {
           contentPadding: EdgeInsets.zero,
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(8),
-            borderSide: const BorderSide(color: border),
+            borderSide: const BorderSide(color: controlBorder),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(8),
